@@ -311,8 +311,6 @@ export default function Administrator() {
           Authorization: `Bearer ${getToken()}`,
         },
         body: JSON.stringify({
-          adminEmail: mailConfig.adminEmail,
-          fromEmail: mailConfig.fromEmail,
           emailEnabled: mailConfig.emailEnabled,
           notifyOnLogin: mailConfig.notifyOnLogin,
         }),
@@ -740,32 +738,30 @@ export default function Administrator() {
               </div>
 
               <label className="adm-field">
-                <span>Admin Notification Email(s)</span>
+                <span>Admin Notification Email (Locked)</span>
                 <input
                   type="text"
-                  placeholder="admin@example.com, security@example.com"
-                  value={mailConfig.adminEmail}
-                  onChange={(e) =>
-                    setMailConfig((c) => ({ ...c, adminEmail: e.target.value }))
-                  }
+                  value={mailConfig.adminEmail || 'Not configured in .env'}
+                  readOnly
+                  disabled
+                  style={{ background: '#f3f2f1', color: '#605e5c' }}
                 />
                 <small>
-                  Every action (user added, password updated, user deleted, etc.) will be emailed to this address via Resend. Separate multiple emails with commas.
+                  Strictly locked to <code>ADMIN_NOTIFICATION_EMAIL</code> in backend environment variables. No other users or addresses can receive emails.
                 </small>
               </label>
 
               <label className="adm-field">
-                <span>From Email Address</span>
+                <span>From Email Address (Locked)</span>
                 <input
                   type="text"
-                  placeholder="Microsoft 365 Admin <onboarding@resend.dev>"
                   value={mailConfig.fromEmail}
-                  onChange={(e) =>
-                    setMailConfig((c) => ({ ...c, fromEmail: e.target.value }))
-                  }
+                  readOnly
+                  disabled
+                  style={{ background: '#f3f2f1', color: '#605e5c' }}
                 />
                 <small>
-                  Use your verified Resend domain or <code>onboarding@resend.dev</code> for testing.
+                  Configured via <code>RESEND_FROM_EMAIL</code> in backend environment variables.
                 </small>
               </label>
 
