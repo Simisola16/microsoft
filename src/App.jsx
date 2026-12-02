@@ -19,6 +19,8 @@ import AgentMap from './pages/agents/AgentMap';
 import DeletedAgents from './pages/agents/DeletedAgents';
 import AgentTools from './pages/agents/AgentTools';
 import AgentSettings from './pages/agents/AgentSettings';
+import AppsOverview from './pages/apps/AppsOverview';
+import IntegratedApps from './pages/apps/IntegratedApps';
 import PurchaseServices from './pages/billing/PurchaseServices';
 import BillingProducts from './pages/billing/BillingProducts';
 import BillingLicenses from './pages/billing/BillingLicenses';
@@ -98,7 +100,7 @@ function AppContent() {
         <Route path="agents/settings" element={<AgentSettings />} />
 
         {/* Apps */}
-        <Route path="apps/overview" element={<PlaceholderPage title="Apps overview" subtitle="Manage Microsoft 365 and third-party apps" icon="📦" />} />
+        <Route path="apps/overview" element={<AppsOverview />} />
 
         {/* Devices */}
         <Route path="devices/active" element={<PlaceholderPage title="Active devices" subtitle="View and manage devices enrolled in your organization" icon="💻" />} />
@@ -134,7 +136,7 @@ function AppContent() {
         <Route path="settings/org" element={<OrgSettings />} />
         <Route path="settings/domains" element={<Domains />} />
         <Route path="settings/search" element={<PlaceholderPage title="Search & intelligence" subtitle="Configure Microsoft Search for your organization" icon="🔍" />} />
-        <Route path="settings/apps" element={<PlaceholderPage title="Integrated apps" subtitle="Manage third-party and Microsoft apps" icon="🔌" />} />
+        <Route path="settings/apps" element={<IntegratedApps />} />
         <Route path="settings/backup" element={<PlaceholderPage title="Microsoft 365 Backup" subtitle="Protect your organization's data with backup policies" icon="💾" />} />
         <Route path="settings/viva" element={<PlaceholderPage title="Viva" subtitle="Configure Microsoft Viva employee experience platform" icon="💼" />} />
         <Route path="settings/partner" element={<PlaceholderPage title="Partner relationships" subtitle="Manage Microsoft partner delegated admin access" icon="🤝" />} />
