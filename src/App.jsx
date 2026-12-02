@@ -24,6 +24,13 @@ import AgentTools from './pages/agents/AgentTools';
 import AgentSettings from './pages/agents/AgentSettings';
 import AppsOverview from './pages/apps/AppsOverview';
 import IntegratedApps from './pages/apps/IntegratedApps';
+import ActiveDevices from './pages/devices/ActiveDevices';
+import WindowsAutopilot from './pages/devices/WindowsAutopilot';
+import GuidedSetup from './pages/setup/GuidedSetup';
+import OnboardingHealth from './pages/setup/OnboardingHealth';
+import TrainingResources from './pages/setup/TrainingResources';
+import MigrationResources from './pages/setup/MigrationResources';
+import DeploymentAssistance from './pages/setup/DeploymentAssistance';
 import PurchaseServices from './pages/billing/PurchaseServices';
 import BillingProducts from './pages/billing/BillingProducts';
 import BillingLicenses from './pages/billing/BillingLicenses';
@@ -106,8 +113,8 @@ function AppContent() {
         <Route path="apps/overview" element={<AppsOverview />} />
 
         {/* Devices */}
-        <Route path="devices/active" element={<PlaceholderPage title="Active devices" subtitle="View and manage devices enrolled in your organization" icon="💻" />} />
-        <Route path="devices/autopilot" element={<PlaceholderPage title="Windows Autopilot" subtitle="Configure zero-touch Windows device deployment" icon="🚀" />} />
+        <Route path="devices/active" element={<ActiveDevices />} />
+        <Route path="devices/autopilot" element={<WindowsAutopilot />} />
 
         {/* Roles */}
         <Route path="roles" element={<PlaceholderPage title="Role assignments" subtitle="Assign administrator roles to users" icon="🔑" />} />
@@ -146,11 +153,11 @@ function AppContent() {
         <Route path="settings/edge" element={<PlaceholderPage title="Microsoft Edge" subtitle="Configure Edge browser policies for your organization" icon="🌐" />} />
 
         {/* Setup */}
-        <Route path="setup" element={<PlaceholderPage title="Guided setup" subtitle="Complete setup tasks for your Microsoft 365 organization" icon="⚙️" />} />
-        <Route path="setup/onboarding-health" element={<PlaceholderPage title="Onboarding health" subtitle="Track onboarding milestones and readiness" icon="🩺" />} />
-        <Route path="setup/training" element={<PlaceholderPage title="Training resources" subtitle="Guides and tutorials for admins and users" icon="🎓" />} />
-        <Route path="setup/migrations" element={<PlaceholderPage title="Migration resources" subtitle="Migrate email, files, and workloads to Microsoft 365" icon="🚚" />} />
-        <Route path="setup/deployment" element={<PlaceholderPage title="Deployment assistance" subtitle="FastTrack and guided deployment options" icon="🧭" />} />
+        <Route path="setup" element={<GuidedSetup />} />
+        <Route path="setup/onboarding-health" element={<OnboardingHealth />} />
+        <Route path="setup/training" element={<TrainingResources />} />
+        <Route path="setup/migrations" element={<MigrationResources />} />
+        <Route path="setup/deployment" element={<DeploymentAssistance />} />
 
         {/* Reports */}
         <Route path="reports/usage" element={<UsageReports />} />
