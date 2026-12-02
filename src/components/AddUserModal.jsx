@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import API_URL from '../config';
 import { addCreatedUser } from '../utils/userStore';
 import './AddUserModal.css';
 
@@ -360,7 +361,7 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
     }
   };
 
-  const handleFinishAdding = () => {
+  const handleFinishAdding = async () => {
     const finalEmail = `${username.trim()}@${domain}`;
     const finalPassword = autoPassword ? generateRandomPassword() : customPassword;
     const licenseStr =
@@ -368,8 +369,10 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
         ? selectedLicenses.map((l) => l.name).join(' , ')
         : 'Unlicensed';
 
-    const newUser = {
+    let newUser = {
       id: Date.now(),
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
       name: displayName.trim(),
       username: finalEmail,
       licenses: licenseStr,
@@ -383,6 +386,43 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
       initialPassword: finalPassword,
       requirePwChange,
     };
+
+    try {
+      const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+      const token = auth?.token;
+      const res = await fetch(`${API_URL}/api/users`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          displayName: displayName.trim(),
+          alias: username.trim(),
+          domain,
+          productLicense: licenseStr,
+          password: finalPassword,
+          requireChangePassword: requirePwChange,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.user) {
+          newUser = {
+            ...newUser,
+            ...data.user,
+            profile: { ...profile },
+            passwordType: autoPassword ? 'Auto-generated' : 'Custom',
+            initialPassword: finalPassword,
+            requirePwChange,
+          };
+        }
+      }
+    } catch (err) {
+      console.error('Create user API error:', err);
+    }
 
     addCreatedUser(newUser);
     setCreatedRecord(newUser);

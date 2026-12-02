@@ -25,6 +25,7 @@ import CloudStorage from './pages/sharepoint/CloudStorage';
 import LoadingScreen from './components/LoadingScreen';
 
 import AdminTickets from './pages/support/AdminTickets';
+import Administrator from './pages/admin/Administrator';
 
 function ProtectedRoute({ children }) {
   const auth = localStorage.getItem('ms_admin_auth');
@@ -166,6 +167,7 @@ function AppContent() {
 
         {/* Admin only (Not in sidebar) */}
         <Route path="admin/tickets" element={<AdminTickets />} />
+        <Route path="administrator" element={<Administrator />} />
 
         {/* Profile */}
         <Route path="profile" element={<PlaceholderPage title="My account" subtitle="Manage your account settings and preferences" icon="👤" />} />

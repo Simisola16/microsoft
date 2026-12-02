@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API_URL from '../../config';
 import {
   TENANT_DIRECTORY_USERS,
   INITIAL_LICENSES,
@@ -321,8 +322,29 @@ export default function BillingLicenses() {
     );
   };
 
+  const logBillingLicenseActivity = (actionType, title, description, details) => {
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    const token = auth?.token;
+    if (!token) return;
+    fetch(`${API_URL}/api/admin/activities`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        actionType,
+        category: 'Billing',
+        title,
+        description,
+        details,
+      }),
+    }).catch(() => {});
+  };
+
   const handleUnassignMembers = (memberIds) => {
     if (!selectedLicense || memberIds.length === 0) return;
+    const removedMembers = selectedLicense.members.filter((m) => memberIds.includes(m.id));
     setOpenMemberMenuId(null);
     setLicenses((prev) =>
       prev.map((lic) => {
@@ -344,6 +366,15 @@ export default function BillingLicenses() {
       })
     );
     setSelectedMemberIds((prev) => prev.filter((id) => !memberIds.includes(id)));
+    logBillingLicenseActivity(
+      'LICENSE_UNASSIGNED',
+      'License unassigned',
+      `Unassigned ${selectedLicense.name} from ${removedMembers.length} member(s).`,
+      {
+        licenseName: selectedLicense.name,
+        members: removedMembers.map((m) => `${m.name} (${m.username})`).join(', '),
+      }
+    );
     showToast(
       `Unassigned ${memberIds.length} member${memberIds.length > 1 ? 's' : ''} from ${
         selectedLicense.name
@@ -392,6 +423,15 @@ export default function BillingLicenses() {
               : 'normal',
         };
       })
+    );
+    logBillingLicenseActivity(
+      'LICENSE_ASSIGNED',
+      'License assigned',
+      `Assigned ${selectedLicense.name} to ${pickedUsers.length} member(s).`,
+      {
+        licenseName: selectedLicense.name,
+        members: pickedUsers.map((u) => `${u.name} (${u.username})`).join(', '),
+      }
     );
     setShowAssignPanel(false);
     showToast(

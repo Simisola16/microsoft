@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API_URL from '../../config';
 import {
   getDeletedUsers,
   restoreDeletedUsers,
@@ -10,10 +11,26 @@ import './UsersPages.css';
 const COPILOT_ICON_URL =
   'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
 
+function normalizeDeletedUser(u) {
+  const ts = u.deletedAt ? new Date(u.deletedAt).getTime() : u.deletedAtTs || Date.now();
+  const deletedOn =
+    u.deletedOn ||
+    new Date(ts).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  return {
+    ...u,
+    deletedOn,
+    deletedAtTs: ts,
+  };
+}
+
 export default function DeletedUsers() {
   const navigate = useNavigate();
 
-  const [deletedUsers, setDeletedUsers] = useState(() => getDeletedUsers());
+  const [deletedUsers, setDeletedUsers] = useState([]);
   const [selectedUsernames, setSelectedUsernames] = useState([]);
   const [search, setSearch] = useState('');
   const [sortCol, setSortCol] = useState('name'); // 'name' | 'username' | 'deletedOn'
@@ -31,6 +48,37 @@ export default function DeletedUsers() {
   const [confirmPermanent, setConfirmPermanent] = useState(null); // array of usernames
   const [toast, setToast] = useState('');
   const [copilotImgError, setCopilotImgError] = useState(false);
+
+  const getToken = useCallback(() => {
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    return auth?.token || '';
+  }, []);
+
+  const fetchDeletedFromApi = useCallback(async () => {
+    try {
+      const token = getToken();
+      const res = await fetch(`${API_URL}/api/users/deleted`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data) ? data.map(normalizeDeletedUser) : [];
+      }
+    } catch (err) {
+      console.error('Fetch deleted users error:', err);
+    }
+    return getDeletedUsers().map(normalizeDeletedUser);
+  }, [getToken]);
+
+  useEffect(() => {
+    let active = true;
+    fetchDeletedFromApi().then((list) => {
+      if (active) setDeletedUsers(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchDeletedFromApi]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -105,35 +153,69 @@ export default function DeletedUsers() {
     }
   };
 
-  const handleRefresh = () => {
-    const latest = getDeletedUsers();
+  const handleRefresh = async () => {
+    const latest = await fetchDeletedFromApi();
     setDeletedUsers(latest);
     setSelectedUsernames([]);
     setToast('Deleted users list refreshed.');
   };
 
-  const handleRestore = (usernames) => {
+  const handleRestore = async (usernames) => {
     if (!usernames.length) return;
-    const { restored, remaining } = restoreDeletedUsers(usernames);
-    setDeletedUsers(remaining);
-    setSelectedUsernames((prev) => prev.filter((u) => !usernames.includes(u)));
-    if (detailUser && usernames.includes(detailUser.username)) {
+    const token = getToken();
+    const lowerSet = new Set(usernames.map((u) => u.toLowerCase()));
+    const targets = deletedUsers.filter((u) => lowerSet.has((u.username || '').toLowerCase()));
+
+    try {
+      for (const target of targets) {
+        if (target.id) {
+          await fetch(`${API_URL}/api/users/${target.id}/restore`, {
+            method: 'POST',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Restore users API error:', err);
+    }
+
+    restoreDeletedUsers(usernames);
+    setDeletedUsers((prev) => prev.filter((u) => !lowerSet.has((u.username || '').toLowerCase())));
+    setSelectedUsernames((prev) => prev.filter((u) => !lowerSet.has(u.toLowerCase())));
+    if (detailUser && lowerSet.has((detailUser.username || '').toLowerCase())) {
       setDetailUser(null);
     }
     setOpenMenu(null);
     setToast(
-      restored.length === 1
-        ? `${restored[0].name} restored to Active users.`
-        : `${restored.length} users restored to Active users.`
+      targets.length === 1
+        ? `${targets[0].name} restored to Active users.`
+        : `${targets.length} users restored to Active users.`
     );
   };
 
-  const handlePermanentDeleteConfirmed = () => {
+  const handlePermanentDeleteConfirmed = async () => {
     if (!confirmPermanent || !confirmPermanent.length) return;
-    const next = permanentlyDeleteUsers(confirmPermanent);
-    setDeletedUsers(next);
-    setSelectedUsernames((prev) => prev.filter((u) => !confirmPermanent.includes(u)));
-    if (detailUser && confirmPermanent.includes(detailUser.username)) {
+    const token = getToken();
+    const lowerSet = new Set(confirmPermanent.map((u) => u.toLowerCase()));
+    const targets = deletedUsers.filter((u) => lowerSet.has((u.username || '').toLowerCase()));
+
+    try {
+      for (const target of targets) {
+        if (target.id) {
+          await fetch(`${API_URL}/api/users/${target.id}/permanent`, {
+            method: 'DELETE',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Permanent delete API error:', err);
+    }
+
+    permanentlyDeleteUsers(confirmPermanent);
+    setDeletedUsers((prev) => prev.filter((u) => !lowerSet.has((u.username || '').toLowerCase())));
+    setSelectedUsernames((prev) => prev.filter((u) => !lowerSet.has(u.toLowerCase())));
+    if (detailUser && lowerSet.has((detailUser.username || '').toLowerCase())) {
       setDetailUser(null);
     }
     const count = confirmPermanent.length;
