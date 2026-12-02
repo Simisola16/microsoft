@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
 import './ActiveUsers.css';
@@ -193,9 +193,11 @@ const FALLBACK_BASE_USERS = [
   { id: 24, name: 'Ameer', username: 'ameer@halalfood2021.onmicrosoft.com', licenses: 'Unlicensed' },
 ];
 
-function mergeUsers(apiUsers) {
-  const base = Array.isArray(apiUsers) && apiUsers.length > 0 ? apiUsers : FALLBACK_BASE_USERS;
-  const list = base.map(enrichUser);
+function mergeUsers(apiUsers, isFallback = false) {
+  if (!isFallback && Array.isArray(apiUsers)) {
+    return apiUsers.map(enrichUser);
+  }
+  const list = FALLBACK_BASE_USERS.map(enrichUser);
   const existingEmails = new Set(list.map((u) => (u.username || '').toLowerCase()));
   EXTRA_LIVE_USERS.forEach((extra) => {
     if (!existingEmails.has(extra.username.toLowerCase())) {
@@ -203,6 +205,23 @@ function mergeUsers(apiUsers) {
     }
   });
   return list;
+}
+
+function generatePassword(length = 12) {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  let pw =
+    upper[Math.floor(Math.random() * upper.length)] +
+    lower[Math.floor(Math.random() * lower.length)] +
+    digits[Math.floor(Math.random() * digits.length)] +
+    symbols[Math.floor(Math.random() * symbols.length)];
+  for (let i = pw.length; i < length; i++) {
+    pw += all[Math.floor(Math.random() * all.length)];
+  }
+  return pw;
 }
 
 /* Monochrome Fluent UI v9 Icons */
@@ -352,24 +371,36 @@ export default function ActiveUsers() {
     alias: '',
     domain: 'halalfoodauthority.com',
     license: 'Microsoft 365 Business Standard',
+    password: '',
+    autoGeneratePassword: false,
+    requireChangePassword: true,
   });
+  const [showNewUserPw, setShowNewUserPw] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState(false);
 
   // Reset password form state
   const [autoGenPw, setAutoGenPw] = useState(true);
   const [customPw, setCustomPw] = useState('');
   const [requireChangePw, setRequireChangePw] = useState(true);
 
-  const fetchUsersList = () => {
+  const getAuthToken = useCallback(() => {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
-    const token = auth?.token;
+    return auth?.token || '';
+  }, []);
+
+  const fetchUsersList = useCallback(() => {
+    const token = getAuthToken();
 
     return fetch(`${API_URL}/api/users`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => mergeUsers(data))
-      .catch(() => mergeUsers([]));
-  };
+      .then(async (res) => {
+        if (!res.ok) return mergeUsers([], true);
+        const data = await res.json();
+        return mergeUsers(data, false);
+      })
+      .catch(() => mergeUsers([], true));
+  }, [getAuthToken]);
 
   const loadUsers = () => {
     setLoading(true);
@@ -389,7 +420,7 @@ export default function ActiveUsers() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fetchUsersList]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -491,34 +522,81 @@ export default function ActiveUsers() {
     setOpenMenu(null);
   };
 
-  const handleDeleteUsers = (idsToDelete) => {
+  const handleDeleteUsers = async (idsToDelete) => {
     if (!idsToDelete.length) {
       setToast('Select one or more users first to delete.');
       return;
     }
     const count = idsToDelete.length;
-    setUsersData((prev) => prev.filter((u) => !idsToDelete.includes(u.id)));
-    setSelectedIds((prev) => prev.filter((id) => !idsToDelete.includes(id)));
-    if (idsToDelete.includes(activeUserId)) {
-      setActiveUserId(null);
+    const token = getAuthToken();
+
+    try {
+      const res = await fetch(`${API_URL}/api/users/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ ids: idsToDelete }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setToast(err.message || 'Failed to delete user(s).');
+        return;
+      }
+
+      setUsersData((prev) => prev.filter((u) => !idsToDelete.includes(u.id)));
+      setSelectedIds((prev) => prev.filter((id) => !idsToDelete.includes(id)));
+      if (idsToDelete.includes(activeUserId)) {
+        setActiveUserId(null);
+      }
+      setOpenMenu(null);
+      setToast(
+        count === 1
+          ? '1 user deleted and moved to Deleted users.'
+          : `${count} users deleted and moved to Deleted users.`
+      );
+    } catch (err) {
+      console.error('Delete users error:', err);
+      setToast('Network error while deleting user(s).');
     }
-    setOpenMenu(null);
-    setToast(count === 1 ? '1 user deleted and moved to Deleted users.' : `${count} users deleted.`);
   };
 
-  const handleToggleUserBlock = (user) => {
+  const handleToggleUserBlock = async (user) => {
     const nextStatus = user.signInStatus === 'Blocked' ? 'Allowed' : 'Blocked';
-    setUsersData((prev) =>
-      prev.map((u) => (u.id === user.id ? { ...u, signInStatus: nextStatus } : u))
-    );
-    setToast(
-      nextStatus === 'Blocked'
-        ? `Sign-in blocked for ${user.name}.`
-        : `Sign-in allowed for ${user.name}.`
-    );
+    const token = getAuthToken();
+
+    try {
+      const res = await fetch(`${API_URL}/api/users/${user.id}/signin-status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ signInStatus: nextStatus }),
+      });
+
+      if (!res.ok) {
+        setToast('Failed to update sign-in status.');
+        return;
+      }
+
+      setUsersData((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, signInStatus: nextStatus } : u))
+      );
+      setToast(
+        nextStatus === 'Blocked'
+          ? `Sign-in blocked for ${user.name}.`
+          : `Sign-in allowed for ${user.name}.`
+      );
+    } catch (err) {
+      console.error('Toggle sign-in error:', err);
+      setToast('Network error updating sign-in status.');
+    }
   };
 
-  const handleToggleUserLicense = (user, licenseName) => {
+  const handleToggleUserLicense = async (user, licenseName) => {
     const currentList =
       user.licenses === 'Unlicensed'
         ? []
@@ -528,47 +606,151 @@ export default function ActiveUsers() {
       ? currentList.filter((l) => l !== licenseName)
       : [...currentList, licenseName];
     const nextStr = nextList.length > 0 ? nextList.join(' , ') : 'Unlicensed';
+    const token = getAuthToken();
+
     setUsersData((prev) =>
       prev.map((u) => (u.id === user.id ? { ...u, licenses: nextStr } : u))
     );
+
+    try {
+      const res = await fetch(`${API_URL}/api/users/${user.id}/licenses`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ licenses: nextStr }),
+      });
+      if (!res.ok) {
+        setUsersData((prev) =>
+          prev.map((u) => (u.id === user.id ? { ...u, licenses: user.licenses } : u))
+        );
+        setToast('Failed to update user licenses.');
+      }
+    } catch (err) {
+      console.error('Update license error:', err);
+    }
   };
 
-  const handleCreateUser = (e) => {
+  const handleCreateUser = async (e) => {
     e.preventDefault();
+    const firstName = newUserForm.firstName.trim();
+    const lastName = newUserForm.lastName.trim();
     const displayName =
-      newUserForm.displayName.trim() ||
-      `${newUserForm.firstName.trim()} ${newUserForm.lastName.trim()}`.trim();
+      newUserForm.displayName.trim() || `${firstName} ${lastName}`.trim();
     const alias = newUserForm.alias.trim();
     if (!displayName || !alias) return;
 
-    const created = enrichUser({
-      id: Date.now(),
-      name: displayName,
-      username: `${alias}@${newUserForm.domain}`,
-      licenses: newUserForm.license,
-      signInStatus: 'Allowed',
-      location: 'United Kingdom',
-    });
+    const finalPassword = newUserForm.autoGeneratePassword
+      ? generatePassword()
+      : newUserForm.password.trim();
 
-    setUsersData((prev) => [created, ...prev]);
-    setAddUserOpen(false);
-    setNewUserForm({
-      firstName: '',
-      lastName: '',
-      displayName: '',
-      alias: '',
-      domain: 'halalfoodauthority.com',
-      license: 'Microsoft 365 Business Standard',
-    });
-    setToast(`${created.name} (${created.username}) was added to Active users.`);
+    if (!finalPassword) {
+      setToast('Please enter a password or enable automatic password generation.');
+      return;
+    }
+
+    const token = getAuthToken();
+    setSubmittingAction(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/users`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          displayName,
+          alias,
+          domain: newUserForm.domain,
+          productLicense: newUserForm.license,
+          password: finalPassword,
+          requireChangePassword: newUserForm.requireChangePassword,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast(data.message || 'Failed to create user.');
+        return;
+      }
+
+      const created = enrichUser(data.user);
+      setUsersData((prev) => [created, ...prev]);
+      setAddUserOpen(false);
+      setNewUserForm({
+        firstName: '',
+        lastName: '',
+        displayName: '',
+        alias: '',
+        domain: 'halalfoodauthority.com',
+        license: 'Microsoft 365 Business Standard',
+        password: '',
+        autoGeneratePassword: false,
+        requireChangePassword: true,
+      });
+      setShowNewUserPw(false);
+      setToast(`${created.name} (${created.username}) was added. Password: ${finalPassword}`);
+    } catch (err) {
+      console.error('Create user error:', err);
+      setToast('Network error while creating user.');
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
-  const handleResetPasswordSubmit = (e) => {
+  const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
-    const targetName = resetPwUser?.name || `${selectedIds.length} selected user(s)`;
-    setResetPwUser(null);
-    setCustomPw('');
-    setToast(`Password reset completed for ${targetName}.`);
+    const targets = resetPwUser?.id
+      ? [resetPwUser]
+      : selectedIds.map((id) => usersData.find((u) => u.id === id)).filter(Boolean);
+
+    if (targets.length === 0) return;
+
+    const newPassword = autoGenPw ? generatePassword() : customPw.trim();
+    if (!newPassword) {
+      setToast('Please enter a new password.');
+      return;
+    }
+
+    const token = getAuthToken();
+    setSubmittingAction(true);
+
+    try {
+      for (const target of targets) {
+        const res = await fetch(`${API_URL}/api/users/${target.id}/password`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            password: newPassword,
+            autoGenerated: autoGenPw,
+            requireChangePassword: requireChangePw,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          setToast(err.message || `Failed to reset password for ${target.name}.`);
+          return;
+        }
+      }
+
+      const targetName =
+        targets.length === 1 ? targets[0].name : `${targets.length} selected user(s)`;
+      setResetPwUser(null);
+      setCustomPw('');
+      setToast(`Password reset completed for ${targetName}. New password: ${newPassword}`);
+    } catch (err) {
+      console.error('Reset password error:', err);
+      setToast('Network error while resetting password.');
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
   const handleExportCsv = () => {
@@ -1771,9 +1953,73 @@ export default function ActiveUsers() {
                     <option value="Unlicensed">Unlicensed</option>
                   </select>
                 </label>
+                <label className="m365-au-license-row">
+                  <input
+                    type="checkbox"
+                    checked={newUserForm.autoGeneratePassword}
+                    onChange={(e) =>
+                      setNewUserForm((f) => ({
+                        ...f,
+                        autoGeneratePassword: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Automatically create a password</span>
+                </label>
+                {!newUserForm.autoGeneratePassword && (
+                  <label className="m365-au-field">
+                    <span>Password</span>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        type={showNewUserPw ? 'text' : 'password'}
+                        style={{ flex: 1 }}
+                        placeholder="Enter initial password"
+                        value={newUserForm.password}
+                        onChange={(e) =>
+                          setNewUserForm((f) => ({ ...f, password: e.target.value }))
+                        }
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="m365-au-btn-secondary"
+                        onClick={() => setShowNewUserPw((v) => !v)}
+                      >
+                        {showNewUserPw ? 'Hide' : 'Show'}
+                      </button>
+                      <button
+                        type="button"
+                        className="m365-au-btn-secondary"
+                        onClick={() => {
+                          setNewUserForm((f) => ({ ...f, password: generatePassword() }));
+                          setShowNewUserPw(true);
+                        }}
+                      >
+                        Generate
+                      </button>
+                    </div>
+                  </label>
+                )}
+                <label className="m365-au-license-row">
+                  <input
+                    type="checkbox"
+                    checked={newUserForm.requireChangePassword}
+                    onChange={(e) =>
+                      setNewUserForm((f) => ({
+                        ...f,
+                        requireChangePassword: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Require this user to change their password when they first sign in</span>
+                </label>
                 <div className="m365-au-form-actions">
-                  <button type="submit" className="m365-au-btn-primary">
-                    Finish adding
+                  <button
+                    type="submit"
+                    className="m365-au-btn-primary"
+                    disabled={submittingAction}
+                  >
+                    {submittingAction ? 'Adding...' : 'Finish adding'}
                   </button>
                   <button
                     type="button"
