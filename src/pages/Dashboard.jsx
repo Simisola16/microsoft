@@ -131,107 +131,19 @@ function TrainingFallbackIcon({ type }) {
   );
 }
 
-function SetupIllustration() {
-  return (
-    <div className="m365-setup-illustration" aria-hidden="true">
-      <svg
-        className="m365-setup-svg"
-        viewBox="0 0 340 220"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <filter id="setup-card-shadow" x="-15%" y="-15%" width="135%" height="140%">
-            <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000000" floodOpacity="0.1" />
-          </filter>
-          <filter id="setup-front-shadow" x="-15%" y="-15%" width="140%" height="145%">
-            <feDropShadow dx="2" dy="10" stdDeviation="8" floodColor="#0b4a85" floodOpacity="0.22" />
-          </filter>
-          <linearGradient id="setup-blue-face" x1="25" y1="68" x2="188" y2="205" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1b80d8" />
-            <stop offset="100%" stopColor="#0f6cbd" />
-          </linearGradient>
-        </defs>
+const HERO_ROTATING_WORDS = ['Compliant', 'Secure'];
 
-        {/* Back card: "Protect data & devices" */}
-        <g filter="url(#setup-card-shadow)">
-          {/* 3D subtle left/bottom edge */}
-          <polygon
-            points="126,18 122,21 122,123 268,184 272,181 126,120"
-            fill="#e6e6e6"
-          />
-          {/* White face */}
-          <polygon
-            points="126,18 272,79 272,181 126,120"
-            fill="#ffffff"
-            stroke="#e1dfdd"
-            strokeWidth="1.2"
-          />
-          {/* Subtle top header tint */}
-          <polygon
-            points="126,18 272,79 272,96 126,35"
-            fill="#faf9f8"
-          />
-          <line x1="126" y1="35" x2="272" y2="96" stroke="#edebe9" strokeWidth="1" />
-          {/* Header label tilted in exact isometric plane */}
-          <g transform="translate(136, 30) matrix(0.923, 0.385, 0, 1, 0, 0)">
-            <text
-              x="0"
-              y="0"
-              fill="#605e5c"
-              fontSize="10.5"
-              fontWeight="500"
-              fontFamily="Segoe UI, sans-serif"
-            >
-              Protect data &amp; devices
-            </text>
-            {/* Subtle UI skeleton rows */}
-            <rect x="0" y="14" width="112" height="5" rx="2" fill="#f3f2f1" />
-            <rect x="0" y="25" width="84" height="5" rx="2" fill="#f3f2f1" />
-            <rect x="0" y="42" width="126" height="24" rx="3" fill="#faf9f8" stroke="#edebe9" strokeWidth="0.9" />
-            <rect x="0" y="72" width="60" height="5" rx="2" fill="#edebe9" />
-          </g>
-        </g>
+const DEFAULT_HIDDEN_CARDS = ['security', 'apps', 'billing', 'teams', 'threats'];
 
-        {/* Front card: "Add users" */}
-        <g filter="url(#setup-front-shadow)">
-          {/* 3D left/bottom extrusion */}
-          <polygon
-            points="28,60 22,64 22,158 176,214 182,210 28,154"
-            fill="#0b5394"
-          />
-          {/* Main Microsoft blue isometric face */}
-          <polygon
-            points="28,60 182,116 182,210 28,154"
-            fill="url(#setup-blue-face)"
-          />
-          {/* Subtle top highlight bevel */}
-          <polygon
-            points="28,60 182,116 182,132 28,76"
-            fill="#288be0"
-            opacity="0.55"
-          />
-          {/* Label & subtle UI shapes aligned to isometric plane */}
-          <g transform="translate(38, 73) matrix(0.938, 0.342, 0, 1, 0, 0)">
-            <text
-              x="0"
-              y="0"
-              fill="#ffffff"
-              fontSize="11.5"
-              fontWeight="500"
-              fontFamily="Segoe UI, sans-serif"
-            >
-              Add users
-            </text>
-            <rect x="0" y="18" width="94" height="4.5" rx="2" fill="rgba(255,255,255,0.22)" />
-            <rect x="0" y="29" width="128" height="4.5" rx="2" fill="rgba(255,255,255,0.16)" />
-            <rect x="0" y="40" width="72" height="4.5" rx="2" fill="rgba(255,255,255,0.14)" />
-          </g>
-        </g>
-      </svg>
-    </div>
-  );
-}
+const DASHBOARD_CARD_OPTIONS = [
+  { id: 'users', label: 'User management' },
+  { id: 'training', label: 'Training, guides, & assistance' },
+  { id: 'security', label: 'Security' },
+  { id: 'apps', label: 'Microsoft 365 apps' },
+  { id: 'billing', label: 'Billing' },
+  { id: 'teams', label: 'Microsoft Teams' },
+  { id: 'threats', label: 'Threats and antivirus' },
+];
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -239,16 +151,24 @@ export default function Dashboard() {
 
   const [newDashboard, setNewDashboard] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
-  const [selectedView, setSelectedView] = useState('dashboard'); // 'dashboard' | 'health'
   const [openMenu, setOpenMenu] = useState(null);
-  const [showSetupBanner, setShowSetupBanner] = useState(true);
-  const [hiddenCards, setHiddenCards] = useState([]);
+  const [showHeroBanner, setShowHeroBanner] = useState(true);
+  const [heroWordIdx, setHeroWordIdx] = useState(0);
+  const [hiddenCards, setHiddenCards] = useState(DEFAULT_HIDDEN_CARDS);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [hoveredAppsSeries, setHoveredAppsSeries] = useState(null);
   const [hoveredSecSeries, setHoveredSecSeries] = useState(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotImgError, setCopilotImgError] = useState(false);
   const [failedTrainingIcons, setFailedTrainingIcons] = useState({});
   const [statusNotice, setStatusNotice] = useState('');
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setHeroWordIdx((prev) => (prev + 1) % HERO_ROTATING_WORDS.length);
+    }, 3600);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -260,6 +180,7 @@ export default function Dashboard() {
       if (e.key === 'Escape') {
         setOpenMenu(null);
         setCopilotOpen(false);
+        setCustomizeOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -286,14 +207,22 @@ export default function Dashboard() {
     setStatusNotice('Card removed. Use More actions > Customize dashboard to restore.');
   };
 
-  const restoreAllCards = () => {
-    setHiddenCards([]);
-    setShowSetupBanner(true);
+  const toggleCardVisibility = (cardId) => {
+    setHiddenCards((prev) =>
+      prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [...prev, cardId]
+    );
+  };
+
+  const restoreDefaultCards = () => {
+    setHiddenCards(DEFAULT_HIDDEN_CARDS);
+    setShowHeroBanner(true);
     setOpenMenu(null);
-    setStatusNotice('Dashboard cards restored to default view.');
+    setCustomizeOpen(false);
+    setStatusNotice('Dashboard restored to default view.');
   };
 
   const isVisible = (cardId) => !hiddenCards.includes(cardId);
+  const currentHeroWord = HERO_ROTATING_WORDS[heroWordIdx];
 
   return (
     <div
@@ -373,13 +302,12 @@ export default function Dashboard() {
 
       {/* Sticky Command Bar */}
       <div className="m365-cmd-sticky-wrap">
-        <div className="m365-command-bar" role="menubar" aria-label="Dashboard actions">
+        <div className="m365-command-bar" role="toolbar" aria-label="Dashboard actions">
           {/* Dashboard view dropdown */}
           <div className="m365-menu-anchor" data-menu-root="view">
             <button
               type="button"
               className={`m365-cmd-btn m365-cmd-view-btn${openMenu === 'view' ? ' is-open' : ''}`}
-              role="menuitem"
               aria-haspopup="menu"
               aria-expanded={openMenu === 'view'}
               onClick={() => toggleMenu('view')}
@@ -389,7 +317,7 @@ export default function Dashboard() {
                 <line x1="2.5" y1="8.5" x2="17.5" y2="8.5" />
                 <line x1="9.5" y1="8.5" x2="9.5" y2="17" />
               </svg>
-              <span>{selectedView === 'dashboard' ? 'Dashboard view' : 'Health view'}</span>
+              <span>Dashboard view</span>
               <svg className="m365-cmd-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <polyline points="4 6 8 10 12 6" />
               </svg>
@@ -400,29 +328,17 @@ export default function Dashboard() {
                 <button
                   type="button"
                   role="menuitemcheckbox"
-                  aria-checked={selectedView === 'health'}
+                  aria-checked="true"
                   className="m365-dropdown-item"
-                  onClick={() => {
-                    setSelectedView('health');
-                    setOpenMenu(null);
-                    navigate('/health/service');
-                  }}
+                  onClick={() => setOpenMenu(null)}
                 >
-                  <span className="m365-menu-check">{selectedView === 'health' ? '✓' : ''}</span>
-                  <span>Health</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={selectedView === 'dashboard'}
-                  className="m365-dropdown-item"
-                  onClick={() => {
-                    setSelectedView('dashboard');
-                    setOpenMenu(null);
-                  }}
-                >
-                  <span className="m365-menu-check">{selectedView === 'dashboard' ? '✓' : ''}</span>
-                  <span>Switch to dashboard view</span>
+                  <svg className="m365-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                    <rect x="2.5" y="3" width="15" height="14" rx="1.8" />
+                    <line x1="2.5" y1="8.5" x2="17.5" y2="8.5" />
+                    <line x1="9.5" y1="8.5" x2="9.5" y2="17" />
+                  </svg>
+                  <span>Dashboard view</span>
+                  <span className="m365-menu-check m365-menu-check--end" aria-hidden="true">✓</span>
                 </button>
               </div>
             )}
@@ -434,7 +350,6 @@ export default function Dashboard() {
           <button
             type="button"
             className="m365-cmd-btn"
-            role="menuitem"
             onClick={() => navigate('/users/active')}
           >
             <svg className="m365-cmd-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
@@ -449,7 +364,6 @@ export default function Dashboard() {
           <button
             type="button"
             className="m365-cmd-btn"
-            role="menuitem"
             title="Reset password - select one or more users and reset all their passwords"
             onClick={() => navigate('/users/active')}
           >
@@ -463,7 +377,6 @@ export default function Dashboard() {
           <button
             type="button"
             className="m365-cmd-btn"
-            role="menuitem"
             onClick={() => navigate('/groups/active')}
           >
             <svg className="m365-cmd-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
@@ -475,27 +388,11 @@ export default function Dashboard() {
             <span>Add team</span>
           </button>
 
-          <button
-            type="button"
-            className="m365-cmd-btn"
-            role="menuitem"
-            onClick={() => navigate('/billing/bills')}
-          >
-            <svg className="m365-cmd-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M4.5 2.8h11v14.4l-2.2-1.4-2.2 1.4-2.2-1.4-2.2 1.4-2.2-1.4V2.8z" strokeLinejoin="round" />
-              <line x1="7.3" y1="6.8" x2="12.7" y2="6.8" strokeLinecap="round" />
-              <line x1="7.3" y1="9.8" x2="12.7" y2="9.8" strokeLinecap="round" />
-              <line x1="7.3" y1="12.8" x2="10.5" y2="12.8" strokeLinecap="round" />
-            </svg>
-            <span>View your bill</span>
-          </button>
-
           {/* More actions menu */}
           <div className="m365-menu-anchor" data-menu-root="cmd-more">
             <button
               type="button"
               className={`m365-cmd-icon-only${openMenu === 'cmd-more' ? ' is-open' : ''}`}
-              role="menuitem"
               aria-label="More actions"
               title="More actions"
               aria-haspopup="menu"
@@ -507,7 +404,22 @@ export default function Dashboard() {
 
             {openMenu === 'cmd-more' && (
               <div className="m365-dropdown-menu" role="menu">
-                <button type="button" role="menuitem" className="m365-dropdown-item" onClick={restoreAllCards}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="m365-dropdown-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setCustomizeOpen(true);
+                  }}
+                >
+                  <svg className="m365-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                    <rect x="2.5" y="3" width="6" height="6" rx="1" />
+                    <rect x="11.5" y="3" width="6" height="6" rx="1" />
+                    <rect x="2.5" y="11" width="6" height="6" rx="1" />
+                    <line x1="14.5" y1="11.5" x2="14.5" y2="16.5" strokeLinecap="round" />
+                    <line x1="12" y1="14" x2="17" y2="14" strokeLinecap="round" />
+                  </svg>
                   <span>Customize dashboard</span>
                 </button>
                 <button
@@ -519,7 +431,10 @@ export default function Dashboard() {
                     setOpenMenu(null);
                   }}
                 >
-                  <span>{darkMode ? 'Turn off dark mode' : 'Turn on dark mode'}</span>
+                  <svg className="m365-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                    <path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8z" strokeLinejoin="round" />
+                  </svg>
+                  <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
                 </button>
                 <button
                   type="button"
@@ -530,6 +445,10 @@ export default function Dashboard() {
                     navigate('/health/messages');
                   }}
                 >
+                  <svg className="m365-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M10 2.8l1.7 4.1 4.1 1.7-4.1 1.7L10 14.4l-1.7-4.1-4.1-1.7 4.1-1.7L10 2.8z" />
+                    <path d="M15.6 12.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7.7-1.6z" />
+                  </svg>
                   <span>What&apos;s new?</span>
                 </button>
               </div>
@@ -541,74 +460,75 @@ export default function Dashboard() {
       {statusNotice && (
         <div className="m365-toast" role="status">
           <span>{statusNotice}</span>
-          {(hiddenCards.length > 0 || !showSetupBanner) && (
-            <button type="button" className="m365-toast-link" onClick={restoreAllCards}>
-              Restore all
+          {!showHeroBanner && (
+            <button type="button" className="m365-toast-link" onClick={restoreDefaultCards}>
+              Restore default
             </button>
           )}
         </div>
       )}
 
-      {/* Setup Banner (Hero Section — directly on #fafafa canvas, no white card) */}
-      {showSetupBanner && (
-        <section className="m365-setup-banner" aria-label="Setup Banner">
-          <div className="m365-setup-more" data-menu-root="setup-more">
+      {/* NEW Copilot Quick Start Guide Hero Banner (Transparent directly on #fafafa canvas) */}
+      {showHeroBanner && (
+        <section className="m365-copilot-hero" aria-label="Copilot is the UI for AI">
+          <div className="m365-hero-more" data-menu-root="hero-more">
             <button
               type="button"
               className="m365-more-dots-btn"
               aria-label="More actions"
               title="More actions"
               aria-haspopup="menu"
-              aria-expanded={openMenu === 'setup-more'}
-              onClick={() => toggleMenu('setup-more')}
+              aria-expanded={openMenu === 'hero-more'}
+              onClick={() => toggleMenu('hero-more')}
             >
               <MoreDotsIcon />
             </button>
-            {openMenu === 'setup-more' && (
+            {openMenu === 'hero-more' && (
               <div className="m365-dropdown-menu m365-dropdown-menu--right" role="menu">
                 <button
                   type="button"
                   role="menuitem"
                   className="m365-dropdown-item"
                   onClick={() => {
-                    setShowSetupBanner(false);
+                    setShowHeroBanner(false);
                     setOpenMenu(null);
+                    setStatusNotice('Banner dismissed.');
                   }}
                 >
-                  <span>Remind me later</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="m365-dropdown-item"
-                  onClick={() => {
-                    setShowSetupBanner(false);
-                    setOpenMenu(null);
-                  }}
-                >
-                  <span>Don&apos;t remind me again</span>
+                  <span>Dismiss</span>
                 </button>
               </div>
             )}
           </div>
 
-          <SetupIllustration />
+          <div className="m365-copilot-hero-media">
+            <img
+              src="/bannerimage.png"
+              alt="Admin Center dashboard illustration"
+              className="m365-copilot-hero-img"
+            />
+          </div>
 
-          <div className="m365-setup-content">
-            <h2 className="m365-setup-title">
-              Finish setting up Microsoft 365 Business Premium
-            </h2>
-            <p className="m365-setup-subtitle">Start by adding your users</p>
-            <p className="m365-setup-desc">
-              Each person needs a user account before they can sign in and install their Microsoft 365 apps. You can add users one at a time here, but if you need to add a lot of users you can import them from a CSV file in the admin center.
+          <div className="m365-copilot-hero-body">
+            <div className="m365-hero-eyebrow-wrap" aria-live="polite">
+              <span key={currentHeroWord} className="m365-hero-eyebrow">
+                {currentHeroWord}
+              </span>
+            </div>
+            <h1 className="m365-hero-title">Copilot is the UI for AI</h1>
+            <p className="m365-hero-desc">
+              The Microsoft Copilot app is your starting place for AI at work—featuring secure,
+              enterprise-ready Copilot Chat, quick access to agents, the Agent Store, Copilot Pages
+              and more. It&apos;s included with Microsoft 365 at no extra cost, helping your team
+              work smarter and faster with the tools they already use.
             </p>
-            <div className="m365-setup-cta-wrap">
+            <div className="m365-hero-cta-wrap">
               <button
                 type="button"
-                className="m365-btn-primary"
-                onClick={() => navigate('/setup')}
+                className="m365-btn-primary m365-hero-cta"
+                onClick={() => navigate('/copilot/overview')}
               >
-                Go to guided setup
+                Tell me more
               </button>
             </div>
           </div>
@@ -620,9 +540,106 @@ export default function Dashboard() {
         <h2 className="m365-section-heading">Essentials</h2>
 
         <div className="m365-masonry-grid">
-          {/* LEFT COLUMN: Security -> Billing -> Microsoft Teams */}
+          {/* LEFT COLUMN: User management -> Security -> Billing -> Microsoft Teams */}
           <div className="m365-masonry-col">
-            {/* Card 1: Security */}
+            {/* Default Live Card 1 (Left): User management */}
+            {isVisible('users') && (
+              <article className="m365-card m365-card--essentials" aria-label="User management">
+                <div className="m365-card-header">
+                  <a
+                    href="#/users"
+                    className="m365-card-title-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/users/active');
+                    }}
+                  >
+                    User management
+                  </a>
+                  <div className="m365-menu-anchor" data-menu-root="card-users">
+                    <button
+                      type="button"
+                      className="m365-more-dots-btn"
+                      aria-label="More actions User management"
+                      onClick={() => toggleMenu('card-users')}
+                    >
+                      <MoreDotsIcon />
+                    </button>
+                    {openMenu === 'card-users' && (
+                      <div className="m365-dropdown-menu m365-dropdown-menu--right" role="menu">
+                        <button type="button" role="menuitem" className="m365-dropdown-item" onClick={() => removeCard('users')}>
+                          <span>Remove</span>
+                        </button>
+                        <button type="button" role="menuitem" className="m365-dropdown-item" onClick={() => setOpenMenu(null)}>
+                          <span>Move Control</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <h3 className="m365-card-big-heading m365-card-big-heading--users">User management</h3>
+                <p className="m365-card-body-text">
+                  Add, edit, and remove user accounts, and reset passwords.
+                </p>
+
+                <div className="m365-card-footer">
+                  <button
+                    type="button"
+                    className="m365-btn-secondary"
+                    onClick={() => navigate('/users/active')}
+                  >
+                    Add user
+                  </button>
+                  <button
+                    type="button"
+                    className="m365-btn-secondary"
+                    onClick={() => navigate('/users/active')}
+                  >
+                    Edit a user
+                  </button>
+                  <button
+                    type="button"
+                    className="m365-btn-secondary"
+                    onClick={() => navigate('/users/active')}
+                  >
+                    Reset password
+                  </button>
+                  <div className="m365-menu-anchor" data-menu-root="users-footer-more">
+                    <button
+                      type="button"
+                      className="m365-footer-chevron-btn"
+                      aria-label="Show menu"
+                      title="Show menu"
+                      aria-haspopup="menu"
+                      aria-expanded={openMenu === 'users-footer-more'}
+                      onClick={() => toggleMenu('users-footer-more')}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="4 6 8 10 12 6" />
+                      </svg>
+                    </button>
+                    {openMenu === 'users-footer-more' && (
+                      <div className="m365-dropdown-menu" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="m365-dropdown-item"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            navigate('/users/deleted');
+                          }}
+                        >
+                          <span>Delete user</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+            )}
+
+            {/* Optional Card: Security */}
             {isVisible('security') && (
               <article className="m365-card m365-card--row1" aria-label="Security">
                 <h3 className="m365-security-heading">Security</h3>
@@ -1017,102 +1034,9 @@ export default function Dashboard() {
               </article>
             )}
 
-            {/* Card 4: User management */}
-            {isVisible('users') && (
-              <article className="m365-card m365-card--row2" aria-label="User management">
-                <div className="m365-card-header">
-                  <a
-                    href="#/users"
-                    className="m365-card-title-link"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate('/users/active');
-                    }}
-                  >
-                    User management
-                  </a>
-                  <div className="m365-menu-anchor" data-menu-root="card-users">
-                    <button
-                      type="button"
-                      className="m365-more-dots-btn"
-                      aria-label="More actions User management"
-                      onClick={() => toggleMenu('card-users')}
-                    >
-                      <MoreDotsIcon />
-                    </button>
-                    {openMenu === 'card-users' && (
-                      <div className="m365-dropdown-menu m365-dropdown-menu--right" role="menu">
-                        <button type="button" role="menuitem" className="m365-dropdown-item" onClick={() => removeCard('users')}>
-                          <span>Remove</span>
-                        </button>
-                        <button type="button" role="menuitem" className="m365-dropdown-item" onClick={() => setOpenMenu(null)}>
-                          <span>Move Control</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <h3 className="m365-card-big-heading">User management</h3>
-                <p className="m365-card-body-text">
-                  Add, edit, and remove user accounts, and reset passwords.
-                </p>
-
-                <div className="m365-card-footer">
-                  <button
-                    type="button"
-                    className="m365-btn-secondary"
-                    onClick={() => navigate('/users/active')}
-                  >
-                    Add user
-                  </button>
-                  <button
-                    type="button"
-                    className="m365-btn-secondary"
-                    onClick={() => navigate('/users/active')}
-                  >
-                    Edit a user
-                  </button>
-                  <button
-                    type="button"
-                    className="m365-btn-secondary"
-                    onClick={() => navigate('/users/active')}
-                  >
-                    Reset password
-                  </button>
-                  <div className="m365-menu-anchor" data-menu-root="users-footer-more">
-                    <button
-                      type="button"
-                      className="m365-footer-more-btn"
-                      aria-label="Show menu"
-                      title="Show menu"
-                      onClick={() => toggleMenu('users-footer-more')}
-                    >
-                      <MoreDotsIcon />
-                    </button>
-                    {openMenu === 'users-footer-more' && (
-                      <div className="m365-dropdown-menu" role="menu">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="m365-dropdown-item"
-                          onClick={() => {
-                            setOpenMenu(null);
-                            navigate('/users/deleted');
-                          }}
-                        >
-                          <span>Delete user</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </article>
-            )}
-
-            {/* Card 6: Training, guides, & assistance */}
+            {/* Default Live Card 2 (Right): Training, guides, & assistance */}
             {isVisible('training') && (
-              <article className="m365-card" aria-label="Training, guides, & assistance">
+              <article className="m365-card m365-card--essentials" aria-label="Training, guides, & assistance">
                 <div className="m365-card-header">
                   <a
                     href="#/support/help"
@@ -1247,6 +1171,70 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {/* Customize Dashboard Slide-over Drawer */}
+      {customizeOpen && (
+        <div
+          className="m365-customize-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCustomizeOpen(false);
+          }}
+        >
+          <div className="m365-customize-drawer" role="dialog" aria-label="Customize dashboard">
+            <div className="m365-customize-header">
+              <h2>Customize dashboard</h2>
+              <button
+                type="button"
+                className="m365-popover-close"
+                aria-label="Close"
+                onClick={() => setCustomizeOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="m365-customize-desc">
+              Choose which cards and banners appear on your Microsoft 365 admin center Home page.
+            </p>
+            <div className="m365-customize-list">
+              <label className="m365-customize-item">
+                <input
+                  type="checkbox"
+                  checked={showHeroBanner}
+                  onChange={(e) => setShowHeroBanner(e.target.checked)}
+                />
+                <span>Copilot Quick Start banner</span>
+              </label>
+              <div className="m365-customize-divider" />
+              {DASHBOARD_CARD_OPTIONS.map((card) => (
+                <label key={card.id} className="m365-customize-item">
+                  <input
+                    type="checkbox"
+                    checked={isVisible(card.id)}
+                    onChange={() => toggleCardVisibility(card.id)}
+                  />
+                  <span>{card.label}</span>
+                </label>
+              ))}
+            </div>
+            <div className="m365-customize-footer">
+              <button
+                type="button"
+                className="m365-btn-primary"
+                onClick={() => setCustomizeOpen(false)}
+              >
+                Done
+              </button>
+              <button
+                type="button"
+                className="m365-btn-secondary"
+                onClick={restoreDefaultCards}
+              >
+                Reset to default
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Docked bottom-right Help & support + Give Feedback pill */}
       <div className="m365-dock-buttons">

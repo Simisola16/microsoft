@@ -348,6 +348,11 @@
   background-color: var(--m365-hover-bg);
 }
 
+.m365-menu-icon {
+  color: var(--m365-fg-muted);
+  flex-shrink: 0;
+}
+
 .m365-menu-check {
   width: 14px;
   font-size: 13px;
@@ -355,6 +360,10 @@
   color: var(--m365-fg-primary);
   display: inline-flex;
   justify-content: center;
+}
+
+.m365-menu-check--end {
+  margin-left: auto;
 }
 
 /* Toast notification */
@@ -383,74 +392,96 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero Setup Banner (Transparent directly on #fafafa canvas)
+   NEW Copilot Quick Start Guide Hero Banner (Transparent directly on #fafafa)
    -------------------------------------------------------------------------- */
-.m365-setup-banner {
+.m365-copilot-hero {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 44px;
-  padding: 36px 8px 44px 8px;
+  gap: 32px;
+  padding: 28px 0 36px 0;
   background: transparent;
 }
 
-.m365-setup-more {
+.m365-hero-more {
   position: absolute;
   top: 22px;
   right: 0;
   z-index: 15;
 }
 
-.m365-setup-illustration {
-  flex: 0 0 42%;
+.m365-copilot-hero-media {
+  width: 100%;
+  min-width: 0;
+}
+
+.m365-copilot-hero-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.m365-copilot-hero-body {
+  min-width: 0;
+  padding-right: 36px;
+}
+
+.m365-hero-eyebrow-wrap {
+  min-height: 38px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px 8px;
+  overflow: hidden;
 }
 
-.m365-setup-svg {
-  width: 100%;
-  max-width: 315px;
-  height: auto;
-  display: block;
+.m365-hero-eyebrow {
+  display: inline-block;
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--m365-brand);
+  animation: m365HeroWordIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.m365-setup-content {
-  flex: 1;
-  min-width: 0;
-  padding-right: 32px;
+@keyframes m365HeroWordIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.m365-setup-title {
-  font-size: 34px;
-  line-height: 41px;
+.m365-hero-title {
+  font-size: 26px;
+  line-height: 32px;
   font-weight: 700;
   color: var(--m365-fg-primary);
-  margin: 0 0 26px 0;
-  letter-spacing: -0.015em;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
-.m365-setup-subtitle {
+.m365-hero-desc {
   font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--m365-fg-primary);
-  margin: 0 0 10px 0;
-}
-
-.m365-setup-desc {
-  font-size: 14px;
-  line-height: 20px;
+  line-height: 22px;
   font-weight: 400;
-  color: var(--m365-fg-secondary);
-  margin: 0 0 36px 0;
-  max-width: 560px;
+  color: var(--m365-fg-muted);
+  margin: 14px 0 20px 0;
 }
 
-.m365-setup-cta-wrap {
+.m365-hero-cta-wrap {
   display: flex;
   align-items: center;
+}
+
+.m365-hero-cta {
+  min-width: 116px;
+  font-weight: 400;
 }
 
 /* --------------------------------------------------------------------------
@@ -543,6 +574,24 @@
   background-color: var(--m365-hover-bg);
 }
 
+.m365-footer-chevron-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid var(--m365-border-btn);
+  background-color: var(--m365-surface);
+  color: var(--m365-fg-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.m365-footer-chevron-btn:hover {
+  background-color: var(--m365-hover-bg);
+}
+
 /* --------------------------------------------------------------------------
    Essentials Section & 2-Column Masonry Grid
    -------------------------------------------------------------------------- */
@@ -583,6 +632,10 @@
   min-width: 0;
 }
 
+.m365-card--essentials {
+  min-height: 323px;
+}
+
 .m365-card--row1 {
   min-height: 280px;
 }
@@ -621,6 +674,10 @@
   font-weight: 600;
   color: var(--m365-fg-primary);
   margin: 22px 0 10px 0;
+}
+
+.m365-card-big-heading--users {
+  margin: 28px 0 28px 0;
 }
 
 .m365-card-body-text {
@@ -1146,6 +1203,92 @@
 }
 
 /* --------------------------------------------------------------------------
+   Customize Dashboard Slide-Over Drawer
+   -------------------------------------------------------------------------- */
+.m365-customize-backdrop {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1050;
+  background-color: rgba(255, 255, 255, 0.45);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.m365-customize-drawer {
+  width: 380px;
+  max-width: 100vw;
+  height: 100%;
+  background-color: var(--m365-surface);
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+
+.m365-customize-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.m365-customize-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+}
+
+.m365-customize-desc {
+  margin: 0 0 18px 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--m365-fg-muted);
+}
+
+.m365-customize-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m365-customize-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--m365-fg-primary);
+  cursor: pointer;
+}
+
+.m365-customize-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--m365-brand);
+  cursor: pointer;
+}
+
+.m365-customize-divider {
+  height: 1px;
+  background-color: var(--m365-border-subtle);
+  margin: 4px 0;
+}
+
+.m365-customize-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--m365-border-subtle);
+}
+
+/* --------------------------------------------------------------------------
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
 @media (max-width: 1120px) {
@@ -1158,33 +1301,26 @@
     padding: 6px 56px 8px 28px;
   }
 
-  .m365-setup-banner {
-    gap: 28px;
-  }
-
-  .m365-setup-title {
-    font-size: 28px;
-    line-height: 36px;
+  .m365-copilot-hero {
+    gap: 24px;
   }
 }
 
 @media (max-width: 960px) {
-  .m365-setup-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 24px 0 32px 0;
+  .m365-copilot-hero {
+    grid-template-columns: 1fr;
+    padding: 20px 0 28px 0;
   }
 
-  .m365-setup-illustration {
-    flex: none;
-    width: 100%;
-    justify-content: flex-start;
+  .m365-copilot-hero-body {
+    padding-right: 0;
   }
 
   .m365-masonry-grid {
     grid-template-columns: 1fr;
   }
 
+  .m365-card--essentials,
   .m365-card--row1,
   .m365-card--row2,
   .m365-card--teams {
