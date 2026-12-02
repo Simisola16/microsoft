@@ -4,6 +4,7 @@ import Layout from './layouts/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import ActiveUsers from './pages/users/ActiveUsers';
+import Contacts from './pages/users/Contacts';
 import GuestUsers from './pages/users/GuestUsers';
 import DeletedUsers from './pages/users/DeletedUsers';
 import ActiveGroups from './pages/groups/ActiveGroups';
@@ -59,7 +60,7 @@ function AppContent() {
 
         {/* Users */}
         <Route path="users/active" element={<ActiveUsers />} />
-        <Route path="users/contacts" element={<PlaceholderPage title="Contacts" subtitle="Manage organization contacts" icon="📋" />} />
+        <Route path="users/contacts" element={<Contacts />} />
         <Route path="users/guests" element={<GuestUsers />} />
         <Route path="users/deleted" element={<DeletedUsers />} />
 
