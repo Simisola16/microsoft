@@ -8,6 +8,11 @@ import Contacts from './pages/users/Contacts';
 import GuestUsers from './pages/users/GuestUsers';
 import DeletedUsers from './pages/users/DeletedUsers';
 import ActiveGroups from './pages/groups/ActiveGroups';
+import CopilotOverview from './pages/copilot/CopilotOverview';
+import CopilotConnectors from './pages/copilot/CopilotConnectors';
+import CopilotPrompts from './pages/copilot/CopilotPrompts';
+import CopilotSettings from './pages/copilot/CopilotSettings';
+import CopilotCostManagement from './pages/copilot/CopilotCostManagement';
 import PurchaseServices from './pages/billing/PurchaseServices';
 import BillingProducts from './pages/billing/BillingProducts';
 import BillingLicenses from './pages/billing/BillingLicenses';
@@ -71,11 +76,11 @@ function AppContent() {
         <Route path="groups/policies" element={<PlaceholderPage title="Policies" subtitle="Configure naming and expiration policies for groups" icon="📜" />} />
 
         {/* Copilot */}
-        <Route path="copilot/overview" element={<PlaceholderPage title="Copilot overview" subtitle="Manage Microsoft 365 Copilot across your organization" icon="✨" />} />
-        <Route path="copilot/connectors" element={<PlaceholderPage title="Connectors" subtitle="Connect external data sources to Microsoft 365 Copilot" icon="🔗" />} />
-        <Route path="copilot/prompts" element={<PlaceholderPage title="Prompts" subtitle="Manage and review organizational Copilot prompts" icon="💬" />} />
-        <Route path="copilot/settings" element={<PlaceholderPage title="Copilot settings" subtitle="Configure data access, plugins, and policies for Copilot" icon="⚙️" />} />
-        <Route path="copilot/cost" element={<PlaceholderPage title="Copilot cost management" subtitle="Monitor Copilot usage and billing" icon="📊" />} />
+        <Route path="copilot/overview" element={<CopilotOverview />} />
+        <Route path="copilot/connectors" element={<CopilotConnectors />} />
+        <Route path="copilot/prompts" element={<CopilotPrompts />} />
+        <Route path="copilot/settings" element={<CopilotSettings />} />
+        <Route path="copilot/cost" element={<CopilotCostManagement />} />
 
         {/* Agents */}
         <Route path="agents/overview" element={<PlaceholderPage title="Agents overview" subtitle="Monitor and govern AI agents in your organization" icon="🤖" />} />
