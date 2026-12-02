@@ -13,6 +13,12 @@ import CopilotConnectors from './pages/copilot/CopilotConnectors';
 import CopilotPrompts from './pages/copilot/CopilotPrompts';
 import CopilotSettings from './pages/copilot/CopilotSettings';
 import CopilotCostManagement from './pages/copilot/CopilotCostManagement';
+import AgentsOverview from './pages/agents/AgentsOverview';
+import AllAgents from './pages/agents/AllAgents';
+import AgentMap from './pages/agents/AgentMap';
+import DeletedAgents from './pages/agents/DeletedAgents';
+import AgentTools from './pages/agents/AgentTools';
+import AgentSettings from './pages/agents/AgentSettings';
 import PurchaseServices from './pages/billing/PurchaseServices';
 import BillingProducts from './pages/billing/BillingProducts';
 import BillingLicenses from './pages/billing/BillingLicenses';
@@ -83,12 +89,12 @@ function AppContent() {
         <Route path="copilot/cost" element={<CopilotCostManagement />} />
 
         {/* Agents */}
-        <Route path="agents/overview" element={<PlaceholderPage title="Agents overview" subtitle="Monitor and govern AI agents in your organization" icon="🤖" />} />
-        <Route path="agents/all" element={<PlaceholderPage title="All agents" subtitle="View, approve, and manage deployed agents" icon="📋" />} />
-        <Route path="agents/map" element={<PlaceholderPage title="Agent map" subtitle="Visualize agent connections and data flows" icon="🗺️" />} />
-        <Route path="agents/deleted" element={<PlaceholderPage title="Deleted agents" subtitle="Review or restore recently deleted agents" icon="🗑️" />} />
-        <Route path="agents/tools" element={<PlaceholderPage title="Tools" subtitle="Manage tools and connectors available to agents" icon="🛠️" />} />
-        <Route path="agents/settings" element={<PlaceholderPage title="Agent settings" subtitle="Configure organizational policies for agents" icon="⚙️" />} />
+        <Route path="agents/overview" element={<AgentsOverview />} />
+        <Route path="agents/all" element={<AllAgents />} />
+        <Route path="agents/map" element={<AgentMap />} />
+        <Route path="agents/deleted" element={<DeletedAgents />} />
+        <Route path="agents/tools" element={<AgentTools />} />
+        <Route path="agents/settings" element={<AgentSettings />} />
 
         {/* Apps */}
         <Route path="apps/overview" element={<PlaceholderPage title="Apps overview" subtitle="Manage Microsoft 365 and third-party apps" icon="📦" />} />
