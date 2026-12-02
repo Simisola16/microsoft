@@ -1,557 +1,1197 @@
-.dashboard {
+/* ==========================================================================
+   Microsoft 365 Admin Center — Cloned Live Homepage Dashboard (Fluent UI v9)
+   ========================================================================== */
+
+/* Make Layout .page-content flush & match dashboard canvas without modifying Layout/index.css */
+.page-content:has(.m365-dashboard) {
   padding: 0;
-  background: var(--ms-gray-100);
+  background-color: #fafafa;
+}
+
+.page-content:has(.m365-dashboard--dark) {
+  background-color: #1f1f1f;
+}
+
+.m365-dashboard {
   min-height: 100%;
+  padding: 0 64px 72px 48px;
+  background-color: #fafafa;
+  color: #242424;
+  font-family: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  --m365-bg: #fafafa;
+  --m365-surface: #ffffff;
+  --m365-fg-primary: #242424;
+  --m365-fg-secondary: #383838;
+  --m365-fg-muted: #5c5c5c;
+  --m365-brand: #0f6cbd;
+  --m365-brand-hover: #115ea3;
+  --m365-brand-active: #0c3b5e;
+  --m365-border-btn: #8a8886;
+  --m365-border-subtle: #e0e0e0;
+  --m365-hover-bg: #f5f5f5;
+  --m365-shadow4: 0px 2px 4px rgba(0, 0, 0, 0.14), 0px 0px 2px rgba(0, 0, 0, 0.12);
+  --m365-shadow8: 0px 4px 8px rgba(0, 0, 0, 0.14), 0px 0px 2px rgba(0, 0, 0, 0.12);
 }
 
-/* Try new dashboard bar */
-.new-dash-bar {
-  background: transparent;
-  padding: 16px 24px 12px 24px;
-  display: flex;
-  align-items: center;
+/* Optional Dark Mode (via More actions -> Turn on dark mode) */
+.m365-dashboard--dark {
+  --m365-bg: #1f1f1f;
+  --m365-surface: #292929;
+  --m365-fg-primary: #ffffff;
+  --m365-fg-secondary: #d6d6d6;
+  --m365-fg-muted: #adadad;
+  --m365-brand: #479ef5;
+  --m365-brand-hover: #62abf5;
+  --m365-brand-active: #2886de;
+  --m365-border-btn: #666666;
+  --m365-border-subtle: #3d3d3d;
+  --m365-hover-bg: #383838;
+  --m365-shadow4: 0px 2px 6px rgba(0, 0, 0, 0.4), 0px 0px 2px rgba(0, 0, 0, 0.3);
+  background-color: var(--m365-bg);
+  color: var(--m365-fg-primary);
 }
 
-.toggle-label {
+/* --------------------------------------------------------------------------
+   Top-right Floating Copilot Button
+   -------------------------------------------------------------------------- */
+.m365-copilot-float {
+  position: fixed;
+  top: 58px;
+  right: 12px;
+  z-index: 60;
+}
+
+.m365-copilot-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 8px;
+  background-color: var(--m365-surface);
+  border: none;
+  box-shadow: var(--m365-shadow4);
+  padding: 5px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.m365-copilot-btn:hover {
+  background-color: var(--m365-hover-bg);
+  box-shadow: var(--m365-shadow8);
+}
+
+.m365-copilot-popover {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 300px;
+  background: var(--m365-surface);
+  border-radius: 8px;
+  box-shadow: var(--m365-shadow8);
+  border: 1px solid var(--m365-border-subtle);
+  padding: 14px 16px;
+  z-index: 70;
+}
+
+.m365-copilot-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 14px;
-  color: var(--ms-gray-800);
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin-bottom: 8px;
+}
+
+.m365-popover-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--m365-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m365-popover-close:hover {
+  background: var(--m365-hover-bg);
+  color: var(--m365-fg-primary);
+}
+
+.m365-copilot-popover-text {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--m365-fg-muted);
+  margin-bottom: 12px;
+}
+
+.m365-copilot-quick-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m365-copilot-quick-prompts button {
+  text-align: left;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--m365-border-subtle);
+  background: var(--m365-bg);
+  color: var(--m365-fg-primary);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.m365-copilot-quick-prompts button:hover {
+  background: var(--m365-hover-bg);
+  border-color: var(--m365-brand);
+}
+
+/* --------------------------------------------------------------------------
+   Top Row: "Try the new dashboard" toggle
+   -------------------------------------------------------------------------- */
+.m365-new-dash-bar {
+  display: flex;
+  align-items: center;
+  padding: 16px 0 12px 0;
+}
+
+.m365-toggle-switch {
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid #5c5c5c;
+  background: transparent;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.m365-toggle-switch:hover {
+  border-color: #242424;
+}
+
+.m365-toggle-switch.is-on {
+  background-color: var(--m365-brand);
+  border-color: var(--m365-brand);
+}
+
+.m365-toggle-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #5c5c5c;
+  display: block;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.m365-toggle-switch:hover .m365-toggle-thumb {
+  background-color: #242424;
+}
+
+.m365-toggle-switch.is-on .m365-toggle-thumb {
+  transform: translateX(20px);
+  background-color: #ffffff;
+}
+
+.m365-toggle-text {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin-left: 16px;
+  padding: 5px 0;
   cursor: pointer;
   user-select: none;
 }
 
-.toggle-switch {
-  width: 40px;
-  height: 20px;
-  background: white;
-  border: 1px solid var(--ms-gray-600);
-  border-radius: 10px;
-  position: relative;
-  cursor: pointer;
-  transition: background 0.2s;
-  flex-shrink: 0;
-}
-
-.toggle-switch.on {
-  background: var(--ms-blue);
-}
-
-.toggle-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  background: var(--ms-gray-600);
-  border-radius: 50%;
-  transition: transform 0.2s;
-}
-
-.toggle-switch.on .toggle-thumb {
-  transform: translateX(20px);
-  background: white;
-}
-
-/* Command bar */
-.dash-command-bar {
-  background: var(--ms-white);
-  border: 1px solid var(--ms-gray-300);
-  border-radius: 4px;
-  padding: 4px 12px;
-  margin: 0 24px 16px 24px;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
-
-.cmd-dash-view {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: none;
-  border: none;
-  font-size: 14px;
-  color: var(--ms-gray-800);
-  cursor: pointer;
-  border-radius: 2px;
-  font-family: var(--font-family);
-  white-space: nowrap;
-}
-.cmd-dash-view:hover { background: var(--ms-gray-100); }
-
-.cmd-separator {
-  width: 1px;
-  height: 20px;
-  background: var(--ms-gray-300);
-  margin: 0 8px;
-}
-
-.cmd-action-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: none;
-  border: none;
-  font-size: 14px;
-  color: var(--ms-gray-800);
-  cursor: pointer;
-  border-radius: 2px;
-  font-family: var(--font-family);
-  white-space: nowrap;
-}
-.cmd-action-btn:hover { background: var(--ms-gray-100); }
-
-.cmd-more-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: none;
-  border: none;
-  color: var(--ms-gray-700);
-  cursor: pointer;
-  border-radius: 2px;
-  font-size: 14px;
-}
-.cmd-more-btn:hover { background: var(--ms-gray-100); }
-
-/* Setup card */
-.setup-card {
-  background: var(--ms-white);
-  margin: 0 24px 24px 24px;
-  border: 1px solid var(--ms-gray-300);
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-.setup-illustration {
-  flex-shrink: 0;
-  width: 280px;
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f3f2f1;
-  padding: 24px;
-  position: relative;
-}
-
-.setup-illus-inner {
-  position: relative;
-  width: 200px;
-  height: 160px;
-}
-
-.illus-back-card,
-.illus-mid-card,
-.illus-front-card {
-  position: absolute;
-  border-radius: 4px;
-  display: flex;
-  align-items: flex-end;
-  padding: 8px 12px;
-  font-size: 11px;
-  color: #333;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-.illus-back-card {
-  width: 140px;
-  height: 90px;
-  background: white;
-  border: 1px solid #e0e0e0;
+/* --------------------------------------------------------------------------
+   Sticky Horizontal Command Bar
+   -------------------------------------------------------------------------- */
+.m365-cmd-sticky-wrap {
+  position: sticky;
   top: 0;
-  right: 0;
-  transform: rotate(-8deg) translateY(-10px);
-  z-index: 1;
+  z-index: 30;
+  background-color: var(--m365-bg);
+  margin: 0 -64px 0 -48px;
+  padding: 6px 64px 8px 48px;
 }
 
-.illus-mid-card {
-  width: 140px;
-  height: 90px;
-  background: white;
-  border: 1px solid #e0e0e0;
-  top: 20px;
-  left: 10px;
-  transform: rotate(3deg);
-  z-index: 2;
-}
-
-.illus-front-card {
-  width: 120px;
-  height: 80px;
-  background: #0078d4;
-  border: none;
-  bottom: 10px;
-  left: 20px;
-  z-index: 3;
-  color: white;
-  font-weight: 600;
-}
-
-.setup-content {
-  padding: 32px 40px;
-  flex: 1;
-}
-
-.setup-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--ms-gray-900);
-  margin-bottom: 24px;
-  line-height: 1.2;
-}
-
-.setup-desc-head {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ms-gray-800);
-  margin-bottom: 6px;
-}
-
-.setup-desc {
-  font-size: 14px;
-  color: var(--ms-gray-800);
-  line-height: 1.5;
-  margin-bottom: 24px;
-  max-width: 580px;
-}
-
-.setup-actions {
+.m365-command-bar {
+  background-color: var(--m365-surface);
+  height: 48px;
+  border-radius: 8px;
+  box-shadow: var(--m365-shadow4);
   display: flex;
   align-items: center;
-  gap: 12px;
+  padding: 0 8px;
+  gap: 2px;
+  overflow-x: visible;
 }
 
-/* Essentials heading */
-.essentials-heading {
+.m365-cmd-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: var(--m365-fg-primary);
   font-size: 14px;
+  line-height: 20px;
   font-weight: 400;
-  color: var(--ms-gray-800);
-  padding: 4px 24px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
 }
 
-/* Cards grid */
-.essentials-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 0 24px 24px;
+.m365-cmd-btn:hover,
+.m365-cmd-btn.is-open {
+  background-color: var(--m365-hover-bg);
 }
 
-.ess-card {
-  background: var(--ms-white);
-  border: 1px solid var(--ms-gray-300);
-  border-radius: 2px;
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
+.m365-cmd-icon {
+  color: var(--m365-fg-primary);
+  flex-shrink: 0;
+}
+
+.m365-cmd-chevron {
+  color: var(--m365-fg-muted);
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+.m365-cmd-divider {
+  width: 1px;
+  height: 22px;
+  background-color: var(--m365-border-subtle);
+  margin: 0 6px;
+  flex-shrink: 0;
+}
+
+.m365-cmd-icon-only {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--m365-fg-primary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.m365-cmd-icon-only:hover,
+.m365-cmd-icon-only.is-open {
+  background-color: var(--m365-hover-bg);
+}
+
+/* Shared Dropdown Menus */
+.m365-menu-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m365-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 196px;
+  background-color: var(--m365-surface);
+  border-radius: 6px;
+  box-shadow: var(--m365-shadow8);
+  border: 1px solid var(--m365-border-subtle);
+  padding: 4px;
+  z-index: 80;
   display: flex;
   flex-direction: column;
 }
 
-.teams-card {
-  grid-row: span 2;
+.m365-dropdown-menu--right {
+  left: auto;
+  right: 0;
 }
 
-.training-card {
-  grid-column: auto;
+.m365-dropdown-item {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--m365-fg-primary);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.ess-card-header {
+.m365-dropdown-item:hover {
+  background-color: var(--m365-hover-bg);
+}
+
+.m365-menu-check {
+  width: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  display: inline-flex;
+  justify-content: center;
+}
+
+/* Toast notification */
+.m365-toast {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--m365-surface);
+  box-shadow: var(--m365-shadow4);
+  font-size: 13px;
+  color: var(--m365-fg-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 12px;
 }
 
-.ess-card-title {
-  font-size: 14px;
+.m365-toast-link {
+  color: var(--m365-brand);
   font-weight: 600;
-  color: var(--ms-gray-800);
+  font-size: 13px;
 }
 
-.ess-card-more {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--ms-gray-600);
-  padding: 2px 6px;
-  border-radius: 2px;
-  letter-spacing: 1px;
-  line-height: 1;
-}
-.ess-card-more:hover { background: var(--ms-gray-100); }
-
-.ess-card-big-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ms-gray-900);
-  margin-bottom: 8px;
-  line-height: 1.3;
+.m365-toast-link:hover {
+  text-decoration: underline;
 }
 
-.ess-card-sub-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ms-gray-800);
-  margin-bottom: 8px;
-}
-
-/* Teams status list */
-.ess-status-list {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  margin-bottom: 16px;
-}
-
-.ess-teams-desc {
-  font-size: 14px;
-  color: var(--ms-gray-700);
-  margin-bottom: 24px;
-  line-height: 1.4;
-}
-
-.ess-status-item {
+/* --------------------------------------------------------------------------
+   Hero Setup Banner (Transparent directly on #fafafa canvas)
+   -------------------------------------------------------------------------- */
+.m365-setup-banner {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 0;
-  font-size: 14px;
-  color: var(--ms-gray-900);
-  font-weight: 600;
-  border-bottom: 1px solid var(--ms-gray-200);
+  gap: 44px;
+  padding: 36px 8px 44px 8px;
+  background: transparent;
 }
 
-.ess-status-item:last-child {
-  border-bottom: none;
+.m365-setup-more {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  z-index: 15;
 }
 
-.ess-status-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
+.m365-setup-illustration {
+  flex: 0 0 42%;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.ess-status-icon.green {
-  background: var(--ms-green-light);
-  color: var(--ms-green);
-}
-.ess-status-icon.blue {
-  background: var(--ms-blue-light);
-  color: var(--ms-blue);
+  padding: 4px 8px;
 }
 
-/* Card footer */
-.ess-card-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 16px;
-  flex-wrap: wrap;
+.m365-setup-svg {
+  width: 100%;
+  max-width: 315px;
+  height: auto;
+  display: block;
 }
 
-/* User management actions */
-.ess-user-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.m365-setup-content {
   flex: 1;
+  min-width: 0;
+  padding-right: 32px;
 }
 
-.btn-more-actions {
-  padding: 6px 8px !important;
+.m365-setup-title {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  color: var(--m365-fg-primary);
+  margin: 0 0 26px 0;
+  letter-spacing: -0.015em;
 }
 
-.ess-user-desc {
+.m365-setup-subtitle {
   font-size: 14px;
-  color: var(--ms-gray-700);
-  margin-bottom: 24px;
-}
-
-/* Apps card */
-.apps-stat {
-  margin-bottom: 4px;
-}
-.apps-stat-num {
-  font-size: 32px;
+  line-height: 20px;
   font-weight: 600;
-  color: var(--ms-gray-900);
+  color: var(--m365-fg-primary);
+  margin: 0 0 10px 0;
 }
-.apps-stat-label {
+
+.m365-setup-desc {
   font-size: 14px;
-  color: var(--ms-gray-600);
-  margin-left: 8px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--m365-fg-secondary);
+  margin: 0 0 36px 0;
+  max-width: 560px;
 }
 
-.apps-updated {
+.m365-setup-cta-wrap {
+  display: flex;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Shared Fluent v9 Buttons
+   -------------------------------------------------------------------------- */
+.m365-btn-primary {
+  background-color: var(--m365-brand);
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0 14px;
+  min-width: 80px;
+  min-height: 32px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.m365-btn-primary:hover {
+  background-color: var(--m365-brand-hover);
+}
+
+.m365-btn-primary:active {
+  background-color: var(--m365-brand-active);
+}
+
+.m365-btn-secondary {
+  background-color: var(--m365-surface);
+  color: var(--m365-fg-primary);
+  border: 1px solid var(--m365-border-btn);
+  border-radius: 4px;
+  padding: 0 12px;
+  min-width: 80px;
+  min-height: 32px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.m365-btn-secondary:hover {
+  background-color: var(--m365-hover-bg);
+}
+
+.m365-more-dots-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--m365-fg-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-right: -6px;
+  margin-top: -6px;
+  transition: background-color 0.12s ease;
+}
+
+.m365-more-dots-btn:hover {
+  background-color: var(--m365-hover-bg);
+}
+
+.m365-footer-more-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--m365-fg-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.m365-footer-more-btn:hover {
+  background-color: var(--m365-hover-bg);
+}
+
+/* --------------------------------------------------------------------------
+   Essentials Section & 2-Column Masonry Grid
+   -------------------------------------------------------------------------- */
+.m365-essentials-section {
+  margin-top: 4px;
+}
+
+.m365-section-heading {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin: 0 0 14px 0;
+}
+
+.m365-masonry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.m365-masonry-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Shared Card Container */
+.m365-card {
+  background-color: var(--m365-surface);
+  border-radius: 8px;
+  padding: 18px 20px 20px 20px;
+  box-shadow: var(--m365-shadow4);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.m365-card--row1 {
+  min-height: 280px;
+}
+
+.m365-card--row2 {
+  min-height: 274px;
+}
+
+.m365-card--teams {
+  min-height: 468px;
+}
+
+.m365-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.m365-card-title-link {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  text-decoration: none;
+}
+
+.m365-card-title-link:hover {
+  text-decoration: underline;
+  color: var(--m365-fg-primary);
+}
+
+.m365-card-big-heading {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin: 22px 0 10px 0;
+}
+
+.m365-card-body-text {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--m365-fg-secondary);
+  margin: 0;
+}
+
+.m365-card-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.m365-card-footer--security {
+  padding-top: 18px;
+}
+
+.m365-card-footer--threats {
+  padding-top: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Card 1: Security
+   -------------------------------------------------------------------------- */
+.m365-security-heading {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin: 0 0 10px 0;
+}
+
+.m365-security-subrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.m365-security-mode {
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--m365-fg-primary);
+}
+
+.m365-needs-action-badge {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  background-color: #fff4ce;
+  color: #8a5700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m365-security-risk-title {
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin-top: 12px;
+}
+
+.m365-security-progress-block {
+  margin-top: 8px;
+}
+
+.m365-security-progress-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 12px;
-  color: var(--ms-gray-500);
-  margin-bottom: 12px;
+  line-height: 16px;
+  color: var(--m365-fg-secondary);
+  margin-bottom: 6px;
 }
 
-.apps-bar-wrap {
-  flex: 1;
-  margin-bottom: 16px;
-}
-
-.apps-bar {
+.m365-security-bar {
   display: flex;
-  height: 12px;
-  border-radius: 2px;
+  width: 100%;
+  height: 8px;
+  gap: 2px;
+  border-radius: 4px;
   overflow: hidden;
-  margin-bottom: 8px;
-  background: var(--ms-gray-200);
 }
 
-.apps-bar-installed {
-  background: #8764b8;
+.m365-security-seg {
   height: 100%;
+  transition: opacity 0.15s ease;
 }
 
-.apps-bar-not {
-  background: #c8b0e0;
-  height: 100%;
+.m365-security-seg--risk {
+  background-color: #c50f1f;
+  border-radius: 4px 0 0 4px;
 }
 
-.apps-bar-legend {
+.m365-security-seg--standards {
+  background-color: #107c10;
+  border-radius: 0 4px 4px 0;
+}
+
+.m365-security-seg.is-dimmed,
+.m365-apps-seg.is-dimmed,
+.m365-apps-legend-btn.is-dimmed {
+  opacity: 0.35;
+}
+
+.m365-security-legend {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
+  margin-top: 10px;
 }
 
-.legend-item {
-  display: flex;
+.m365-legend-item {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--ms-gray-600);
+  line-height: 16px;
+  color: var(--m365-fg-primary);
+  cursor: default;
 }
 
-.legend-dot {
+.m365-legend-swatch {
   width: 10px;
   height: 10px;
   border-radius: 2px;
-}
-.legend-dot.installed { background: #8764b8; }
-.legend-dot.not { background: #c8b0e0; }
-
-/* Billing card */
-.billing-connected {
-  font-size: 14px;
-  color: var(--ms-gray-700);
-  margin-bottom: 8px;
-}
-
-.billing-link {
-  color: var(--ms-blue);
-  text-decoration: none;
-}
-.billing-link:hover { text-decoration: underline; }
-
-.billing-change-link {
-  font-size: 14px;
-  color: var(--ms-blue);
-  text-decoration: none;
-  display: block;
-  margin-bottom: 8px;
-}
-.billing-change-link:hover { text-decoration: underline; }
-
-/* Training card */
-.training-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.training-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--ms-gray-200);
-  border-radius: 2px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.training-item:hover { background: var(--ms-gray-50); }
-
-.training-icon-wrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 4px;
-  display: flex;
-  border-radius: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   flex-shrink: 0;
 }
 
-.training-teal { background: #d8f4ee; color: #006b5e; }
-.training-purple { background: #e8dcf1; color: #5c2e91; }
-.training-blue { background: #d4e8f9; color: #005a9e; }
+.m365-swatch-risk {
+  background-color: #c50f1f;
+}
 
-.training-title {
-  font-size: 14px;
+.m365-swatch-review {
+  background-color: #0078d4;
+}
+
+.m365-swatch-standards {
+  background-color: #107c10;
+}
+
+/* --------------------------------------------------------------------------
+   Card 2: Microsoft 365 apps
+   -------------------------------------------------------------------------- */
+.m365-apps-kpi-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.m365-apps-kpi-num {
+  font-size: 28px;
+  line-height: 36px;
   font-weight: 600;
-  color: var(--ms-gray-900);
-  margin-bottom: 4px;
+  color: var(--m365-fg-primary);
+  margin: 0;
 }
 
-.training-desc {
-  font-size: 13px;
-  color: var(--ms-gray-600);
-  line-height: 1.4;
+.m365-apps-kpi-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--m365-fg-muted);
 }
 
-/* Floating Feedback Buttons */
-.feedback-buttons {
-  position: fixed;
-  bottom: 24px;
-  right: 0;
+.m365-apps-chart-block {
+  margin-top: 26px;
+}
+
+.m365-apps-updated {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--m365-fg-secondary);
+  margin-bottom: 8px;
+}
+
+.m365-apps-bar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  gap: 2px;
+}
+
+.m365-apps-seg {
+  height: 100%;
+  transition: opacity 0.15s ease;
+}
+
+.m365-apps-seg--installed {
+  background-color: #a4262c;
+}
+
+.m365-apps-seg--not {
+  background-color: #d2d0ce;
+}
+
+.m365-apps-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.m365-apps-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--m365-fg-primary);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.m365-swatch-installed {
+  background-color: #a4262c;
+}
+
+.m365-swatch-not-installed {
+  background-color: #d2d0ce;
+}
+
+/* --------------------------------------------------------------------------
+   Card 3: Billing
+   -------------------------------------------------------------------------- */
+.m365-billing-body {
+  margin-top: 16px;
+}
+
+.m365-billing-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  padding: 4px 0;
+}
+
+.m365-billing-connected {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--m365-fg-secondary);
+}
+
+.m365-inline-link {
+  color: var(--m365-brand);
+  text-decoration: none;
+}
+
+.m365-inline-link:hover {
+  text-decoration: underline;
+  color: var(--m365-brand-hover);
+}
+
+.m365-text-link-btn {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--m365-brand);
+  background: transparent;
+  cursor: pointer;
+}
+
+.m365-text-link-btn:hover {
+  text-decoration: underline;
+  color: var(--m365-brand-hover);
+}
+
+.m365-billing-due-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin-top: 18px;
+  padding: 4px 0;
+}
+
+.m365-billing-due-value {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--m365-fg-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   Card 5: Microsoft Teams Checklist & Card 7: Threats Status
+   -------------------------------------------------------------------------- */
+.m365-checklist {
   display: flex;
   flex-direction: column;
-  z-index: 100;
+  gap: 20px;
+  margin-top: 24px;
 }
 
-.feedback-btn {
-  width: 44px;
-  height: 44px;
+.m365-checklist-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.m365-status-svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.m365-checklist-btn {
+  text-align: left;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.m365-checklist-btn:hover {
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Card 6: Training, guides, & assistance
+   -------------------------------------------------------------------------- */
+.m365-training-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.m365-training-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m365-training-icon-box {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  border: none;
+}
+
+.m365-training-img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  display: block;
+}
+
+.m365-training-fallback {
+  width: 62px;
+  height: 62px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m365-training-fallback--teal {
+  background: #d8f4ee;
+  color: #006b5e;
+}
+
+.m365-training-fallback--purple {
+  background: #ebe0f5;
+  color: #5c2e91;
+}
+
+.m365-training-fallback--blue {
+  background: #d9ecfa;
+  color: #0f6cbd;
+}
+
+.m365-compound-btn {
+  flex: 1;
+  min-height: 62px;
+  border: 1px solid var(--m365-border-btn);
+  border-radius: 4px;
+  padding: 12px 12px;
+  background-color: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  border-radius: 4px 0 0 4px;
-  margin-bottom: 2px;
-  box-shadow: -2px 2px 4px rgba(0,0,0,0.1);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.feedback-btn.headset {
-  background: #008272;
+.m365-compound-btn:hover {
+  background-color: var(--m365-hover-bg);
 }
-.feedback-btn.headset:hover { background: #006b5e; }
 
-.feedback-btn.message {
-  background: #242424;
+.m365-compound-title {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
 }
-.feedback-btn.message:hover { background: #1a1a1a; }
+
+.m365-compound-desc {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--m365-fg-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Card 7: Threats and antivirus
+   -------------------------------------------------------------------------- */
+.m365-threats-heading {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--m365-fg-primary);
+  margin: 22px 0 18px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m365-threats-status-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Docked Bottom-Right Floating Pill Buttons (Help & support / Give Feedback)
+   -------------------------------------------------------------------------- */
+.m365-dock-buttons {
+  position: fixed;
+  bottom: 20px;
+  right: 12px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  filter: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.2));
+}
+
+.m365-dock-btn {
+  height: 48px;
+  width: 48px;
+  color: #ffffff;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 0 14px;
+  gap: 10px;
+  transition: width 0.2s ease, background-color 0.15s ease;
+}
+
+.m365-dock-btn:hover {
+  width: 168px;
+}
+
+.m365-dock-btn--help {
+  background-color: #2886de;
+  border-radius: 16px 16px 0 0;
+}
+
+.m365-dock-btn--help:hover {
+  background-color: #1f74c4;
+  border-radius: 16px 16px 0 16px;
+}
+
+.m365-dock-btn--feedback {
+  background-color: #0f548c;
+  border-radius: 0 0 16px 16px;
+}
+
+.m365-dock-btn--feedback:hover {
+  background-color: #0c4472;
+  border-radius: 16px 0 16px 16px;
+}
+
+.m365-dock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.m365-dock-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.m365-dock-btn:hover .m365-dock-label {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints
+   -------------------------------------------------------------------------- */
+@media (max-width: 1120px) {
+  .m365-dashboard {
+    padding: 0 56px 64px 28px;
+  }
+
+  .m365-cmd-sticky-wrap {
+    margin: 0 -56px 0 -28px;
+    padding: 6px 56px 8px 28px;
+  }
+
+  .m365-setup-banner {
+    gap: 28px;
+  }
+
+  .m365-setup-title {
+    font-size: 28px;
+    line-height: 36px;
+  }
+}
+
+@media (max-width: 960px) {
+  .m365-setup-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 0 32px 0;
+  }
+
+  .m365-setup-illustration {
+    flex: none;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .m365-masonry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .m365-card--row1,
+  .m365-card--row2,
+  .m365-card--teams {
+    min-height: 0;
+  }
+
+  .m365-command-bar {
+    overflow-x: auto;
+  }
+}

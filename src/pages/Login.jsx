@@ -62,15 +62,15 @@ export default function Login() {
     <div className="login-page">
       <div className="login-container">
         <div className="login-card">
-          {/* Microsoft logo */}
+          {/* Official Microsoft logo */}
           <div className="ms-logo-wrap">
-            <svg width="108" height="24" viewBox="0 0 108 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="0" y="0" width="11" height="11" fill="#f25022"/>
-              <rect x="12" y="0" width="11" height="11" fill="#7fba00"/>
-              <rect x="0" y="12" width="11" height="11" fill="#00a4ef"/>
-              <rect x="12" y="12" width="11" height="11" fill="#ffb900"/>
-              <text x="28" y="17" fontFamily="Segoe UI, Arial, sans-serif" fontSize="15" fontWeight="600" fill="#1b1a19">Microsoft</text>
-            </svg>
+            <img
+              src="/microsoft-logo.svg"
+              alt="Microsoft"
+              width="108"
+              height="24"
+              className="ms-login-logo"
+            />
           </div>
 
           {step === 'email' ? (

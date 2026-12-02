@@ -1,712 +1,2041 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
+import {
+  CATEGORIES,
+  RECOMMENDED_SECTIONS,
+  CATALOG_PRODUCTS,
+  buildPlansForProduct,
+} from './catalogData';
 import './PurchaseServices.css';
 
-function ProductCard({ product, onBuy }) {
+const COPILOT_ICON_URL =
+  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+
+const PRODUCT_BY_ID = Object.fromEntries(CATALOG_PRODUCTS.map((p) => [p.id, p]));
+
+const BILLING_ACCOUNTS = [
+  {
+    id: 'hfa-mca',
+    name: 'Halal Food Authority',
+    shortType: 'MCA',
+    agreement: 'Microsoft Customer Agreement',
+    accountType: 'Business',
+    location: 'London, LONDON GB',
+  },
+  {
+    id: 'hff-nonprofit',
+    name: 'Halal Food Foundation',
+    shortType: 'Nonprofit',
+    agreement: 'Microsoft Online Subscription Agreement (Nonprofit)',
+    accountType: 'Nonprofit',
+    location: 'London, LONDON GB',
+  },
+];
+
+function BookIcon() {
   return (
-    <div className="ps-card">
-      <div className="ps-card-title">{product.title}</div>
-      <div className="ps-card-desc">{product.desc}</div>
-      <div className="ps-card-price">{product.price}</div>
-      <div className="ps-card-actions">
-        <button className="ps-card-details-btn" onClick={() => onBuy(product)}>Buy</button>
-        {/* <label className="ps-card-compare">
-          <input type="checkbox" />
-          Compare
-        </label> */}
-      </div>
-    </div>
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 4.5C3 3.7 3.7 3 4.5 3H10v13.5H4.5C3.7 16.5 3 15.8 3 15V4.5Z" />
+      <path d="M17 4.5C17 3.7 16.3 3 15.5 3H10v13.5h5.5c.8 0 1.5-.7 1.5-1.5V4.5Z" />
+    </svg>
   );
 }
 
-function NonprofitProductCard({ product, onBuy }) {
+function ExternalLinkIcon() {
   return (
-    <div className="ps-card">
-      <div className="ps-card-title">{product.title}</div>
-      <div className="ps-card-desc">{product.desc}</div>
-      <div className="ps-card-price">{product.price}</div>
-      <div className="ps-card-actions">
-        <button 
-          className="ps-card-details-btn" 
-          style={{backgroundColor: '#107c10ff', color: 'white', border: 'none'}}
-          // onClick={() => onBuy(product)}
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9.5 2.5H13.5V6.5" />
+      <path d="M13.5 2.5L7.5 8.5" />
+      <path d="M12 9.5V12.5C12 13.05 11.55 13.5 11 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V5C2.5 4.45 2.95 4 3.5 4H6.5" />
+    </svg>
+  );
+}
+
+function InfoCircleIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" />
+      <line x1="8" y1="7.2" x2="8" y2="11.2" strokeLinecap="round" />
+      <circle cx="8" cy="4.9" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 3.2h12L9.5 8.3v4.2l-3 1.3V8.3L2 3.2z" />
+    </svg>
+  );
+}
+
+function ClearFilterIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 3.2h10.5L8.6 7.8v4.5l-2.4 1V7.8L2 3.2z" />
+      <path d="M11 10.5l3 3m0-3l-3 3" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6l4 4 4-4" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 4l4 4-4 4" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <circle cx="7.2" cy="7.2" r="4.8" />
+      <line x1="10.8" y1="10.8" x2="14" y2="14" />
+    </svg>
+  );
+}
+
+function CloseIcon({ size = 12 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <line x1="3.5" y1="3.5" x2="12.5" y2="12.5" />
+      <line x1="12.5" y1="3.5" x2="3.5" y2="12.5" />
+    </svg>
+  );
+}
+
+function MicrosoftFourSquare({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 23 23" fill="none" aria-hidden="true" className="ps-ms-mark">
+      <rect x="0" y="0" width="10.8" height="10.8" fill="#F25022" />
+      <rect x="12.2" y="0" width="10.8" height="10.8" fill="#7FBA00" />
+      <rect x="0" y="12.2" width="10.8" height="10.8" fill="#00A4EF" />
+      <rect x="12.2" y="12.2" width="10.8" height="10.8" fill="#FFB900" />
+    </svg>
+  );
+}
+
+function EmptyCompareIllustration() {
+  return (
+    <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+      <polygon points="36,12 48,19 36,26 24,19" fill="#0F6CBD" />
+      <polygon points="36,26 48,19 48,33 36,40" fill="#2899F5" />
+      <polygon points="36,26 24,19 24,33 36,40" fill="#004E8C" />
+      <polygon points="22,36 32,42 22,48 12,42" fill="#00B7C3" />
+      <polygon points="22,48 32,42 32,53 22,59" fill="#038387" />
+      <polygon points="22,48 12,42 12,53 22,59" fill="#005B70" />
+      <polygon points="50,36 60,42 50,48 40,42" fill="#E1DFDD" />
+      <polygon points="50,48 60,42 60,53 50,59" fill="#C8C6C4" />
+      <polygon points="50,48 40,42 40,53 50,59" fill="#A19F9D" />
+    </svg>
+  );
+}
+
+function ProductTile({ product, isCompared, compareDisabled, onOpenDetails, onToggleCompare }) {
+  return (
+    <article className="ps-tile">
+      <h5 className="ps-tile-title">{product.title}</h5>
+      <p className="ps-tile-desc">{product.desc}</p>
+
+      {product.tags && product.tags.length > 0 && (
+        <div className="ps-tile-tags">
+          {product.tags.map((tag) => (
+            <span key={tag} className="ps-tag-pill">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {product.priceText && <p className="ps-tile-price">{product.priceText}</p>}
+
+      <div className="ps-tile-actions">
+        <button
+          type="button"
+          className="ps-details-btn"
+          aria-label={`View details for ${product.title}`}
+          onClick={() => onOpenDetails(product)}
         >
-          Active
+          Details
         </button>
-        {/* <label className="ps-card-compare">
-          <input type="checkbox" />
-          Compare
-        </label> */}
+
+        {product.compare && (
+          <label className={`ps-compare-check${compareDisabled && !isCompared ? ' is-disabled' : ''}`}>
+            <input
+              type="checkbox"
+              checked={isCompared}
+              disabled={compareDisabled && !isCompared}
+              onChange={() => onToggleCompare(product)}
+            />
+            <span className="ps-compare-box" aria-hidden="true" />
+            <span className="ps-compare-label">Compare</span>
+          </label>
+        )}
       </div>
-    </div>
+    </article>
   );
 }
 
 export default function PurchaseServices() {
-  const [activeTab, setActiveTab] = useState('Nonprofit');
-  const [actualAccountType, setActualAccountType] = useState('Nonprofit');
-  const [activePill, setActivePill] = useState('Recommended');
-  const [showSwitchModal, setShowSwitchModal] = useState(false);
-  const [showRefundModal, setShowRefundModal] = useState(false);
-  const [isSwitching, setIsSwitching] = useState(false);
-  const [switchSuccess, setSwitchSuccess] = useState(false);
-  const [refundForm, setRefundForm] = useState({
-    invoiceNumber: '',
-    accountName: '',
-    shortCode: '',
-    accountNumber: ''
+  const navigate = useNavigate();
+  const pageRef = useRef(null);
+  const filterRef = useRef(null);
+  const buildPlanRef = useRef(null);
+
+  // Active billing account synced with /api/settings
+  const [activeAccountId, setActiveAccountId] = useState('hfa-mca');
+  const [showBillingDrawer, setShowBillingDrawer] = useState(false);
+  const [isSwitchingAccount, setIsSwitchingAccount] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+
+  // Dismissible MessageBars
+  const [showInvoiceBanner, setShowInvoiceBanner] = useState(true);
+  const [showRoleBanner, setShowRoleBanner] = useState(true);
+
+  // Catalog navigation, search & filters
+  const [activeCategory, setActiveCategory] = useState('Recommended');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [priceSubmenuOpen, setPriceSubmenuOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    owned: false,
+    promotion: false,
+    trial: false,
+    payg: false,
+    nonprofit: false,
+    priceRange: 'all', // 'all' | 'free' | 'under10' | '10to25' | 'over25'
   });
-  const [isSubmittingRefund, setIsSubmittingRefund] = useState(false);
-  const [refundSuccess, setRefundSuccess] = useState(false);
-  
+
+  // Compare products (up to 3)
+  const [compareIds, setCompareIds] = useState([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
+
+  // Product Details subpage state
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [purchaseQty, setPurchaseQty] = useState(1);
-  const [billingFreq, setBillingFreq] = useState('monthly');
-  const [purchaseSuccess, setPurchaseSuccess] = useState(false);
+  const [detailLoadingText, setDetailLoadingText] = useState('');
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [subLength, setSubLength] = useState(''); // '1m' | '1y' | '3y'
+  const [billingFreq, setBillingFreq] = useState(''); // 'monthly' | 'yearly' | '3years'
+  const [licenseQty, setLicenseQty] = useState(1);
+  const [activeDetailTab, setActiveDetailTab] = useState('plans'); // 'plans' | 'compare' | 'prerequisites' | 'addons'
+  const [showTagsTooltip, setShowTagsTooltip] = useState(false);
+
+  // Checkout drawer (from Product Details -> Buy)
+  const [showCheckoutDrawer, setShowCheckoutDrawer] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('card');
   const [isPurchasing, setIsPurchasing] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState('selection'); // 'selection' | 'details'
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'bank'
   const [checkoutData, setCheckoutData] = useState({
     invoiceNumber: '',
-    cardName: '',
     cardNumber: '',
     expiry: '',
     cvv: '',
     bankName: '',
     sortCode: '',
-    accountNumber: ''
+    accountNumber: '',
   });
 
-  const [products, setProducts] = useState({
-    smb: [],
-    enterprise: [],
-    standalone: [],
-    nonprofit: { remoteWork: [], analytics: [] }
+  // Request a refund drawer (preserves POST /api/tickets integration)
+  const [showRefundDrawer, setShowRefundDrawer] = useState(false);
+  const [refundForm, setRefundForm] = useState({
+    invoiceNumber: '',
+    accountName: '',
+    shortCode: '',
+    accountNumber: '',
   });
-  const [loading, setLoading] = useState(true);
+  const [isSubmittingRefund, setIsSubmittingRefund] = useState(false);
+  const [refundSuccess, setRefundSuccess] = useState(false);
 
+  // Copilot icon fallback
+  const [copilotImgErr, setCopilotImgErr] = useState(false);
+
+  const activeAccount =
+    BILLING_ACCOUNTS.find((a) => a.id === activeAccountId) || BILLING_ACCOUNTS[0];
+
+  // Sync account type with backend /api/settings on mount (non-blocking)
   useEffect(() => {
-    const auth = JSON.parse(localStorage.getItem('ms_admin_auth'));
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     const token = auth?.token;
+    if (!token) return;
 
-    // Minimum loading time of 3 seconds
-    const timer = new Promise(r => setTimeout(r, 3000));
-
-    // Fetch Products
-    const productsFetch = fetch(`${API_URL}/api/products`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+    fetch(`${API_URL}/api/settings`, {
+      headers: { Authorization: `Bearer ${token}` },
     })
-      .then(res => res.json())
-      .then(data => {
-        if (data && (data.smb || data.nonprofit)) {
-          setProducts(data);
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.accountType === 'Nonprofit') {
+          setActiveAccountId('hff-nonprofit');
+        } else if (data?.accountType === 'Business') {
+          setActiveAccountId('hfa-mca');
         }
       })
-      .catch(err => console.error('Error fetching products:', err));
-
-    // Fetch Settings (Account Type)
-    const settingsFetch = fetch(`${API_URL}/api/settings`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.accountType) {
-          setActiveTab(data.accountType);
-          setActualAccountType(data.accountType);
-        }
-      })
-      .catch(err => console.error('Error fetching settings:', err));
-
-    Promise.all([productsFetch, settingsFetch, timer])
-      .finally(() => {
-        setLoading(false);
-      });
+      .catch(() => {});
   }, []);
 
-  const handleConfirmSwitch = async () => {
-    setIsSwitching(true);
-    
-    // Simulate loader
-    await new Promise(r => setTimeout(r, 3000));
+  // Close filter menu on outside click / Escape
+  useEffect(() => {
+    const onMouseDown = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target)) {
+        setFilterOpen(false);
+        setPriceSubmenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setFilterOpen(false);
+        setPriceSubmenuOpen(false);
+        setShowTagsTooltip(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
-    const auth = JSON.parse(localStorage.getItem('ms_admin_auth'));
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? '' : curr));
+    }, 5000);
+  };
+
+  const hasActiveFilters =
+    filters.owned ||
+    filters.promotion ||
+    filters.trial ||
+    filters.payg ||
+    filters.nonprofit ||
+    filters.priceRange !== 'all';
+
+  const activeFilterCount =
+    (filters.owned ? 1 : 0) +
+    (filters.promotion ? 1 : 0) +
+    (filters.trial ? 1 : 0) +
+    (filters.payg ? 1 : 0) +
+    (filters.nonprofit ? 1 : 0) +
+    (filters.priceRange !== 'all' ? 1 : 0);
+
+  const matchesFiltersAndSearch = (product) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const hay = `${product.title} ${product.desc} ${(product.tags || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (filters.owned && !product.owned) return false;
+    if (filters.promotion && !product.tags?.includes('PROMOTION AVAILABLE')) return false;
+    if (filters.trial && !product.tags?.includes('TRIAL AVAILABLE')) return false;
+    if (filters.payg && !product.tags?.includes('PAY-AS-YOU-GO AVAILABLE')) return false;
+    if (filters.nonprofit && !product.tags?.includes('NONPROFIT PRICING')) return false;
+    if (filters.priceRange !== 'all') {
+      const p = Number(product.basePrice) || 0;
+      if (filters.priceRange === 'free' && p !== 0) return false;
+      if (filters.priceRange === 'under10' && !(p > 0 && p < 10)) return false;
+      if (filters.priceRange === '10to25' && !(p >= 10 && p <= 25)) return false;
+      if (filters.priceRange === 'over25' && !(p > 25)) return false;
+    }
+    return true;
+  };
+
+  const isDefaultRecommended =
+    activeCategory === 'Recommended' && !searchQuery.trim() && !hasActiveFilters;
+
+  const filteredCategoryProducts = useMemo(() => {
+    const pool =
+      activeCategory === 'Recommended'
+        ? CATALOG_PRODUCTS
+        : CATALOG_PRODUCTS.filter((p) => p.categories?.includes(activeCategory));
+
+    // Deduplicate by title when searching/filtering flat list
+    const seen = new Set();
+    return pool.filter((p) => {
+      if (!matchesFiltersAndSearch(p)) return false;
+      if (seen.has(p.title)) return false;
+      seen.add(p.title);
+      return true;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory, searchQuery, filters]);
+
+  const displayedCount = isDefaultRecommended ? 50 : filteredCategoryProducts.length;
+
+  const clearAllFilters = () => {
+    setFilters({
+      owned: false,
+      promotion: false,
+      trial: false,
+      payg: false,
+      nonprofit: false,
+      priceRange: 'all',
+    });
+    setPriceSubmenuOpen(false);
+  };
+
+  const handleToggleCompare = (product) => {
+    setCompareIds((prev) => {
+      if (prev.includes(product.id)) {
+        return prev.filter((id) => id !== product.id);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, product.id];
+    });
+  };
+
+  const scrollPageTop = () => {
+    const scrollParent = pageRef.current?.closest('.main-content, main');
+    if (scrollParent) {
+      scrollParent.scrollTop = 0;
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const openProductDetails = (product) => {
+    setDetailLoadingText('loading product details...');
+    setSelectedProduct(product);
+    setSelectedPlanId('');
+    setSubLength('');
+    setBillingFreq('');
+    setLicenseQty(1);
+    setActiveDetailTab('plans');
+    setShowTagsTooltip(false);
+    scrollPageTop();
+    setTimeout(() => {
+      setDetailLoadingText('');
+      scrollPageTop();
+    }, 320);
+  };
+
+  const backToCatalog = () => {
+    setSelectedProduct(null);
+    setShowCheckoutDrawer(false);
+    setDetailLoadingText('');
+    scrollPageTop();
+  };
+
+  const handleSwitchBillingAccount = async (acct) => {
+    setIsSwitchingAccount(true);
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     const token = auth?.token;
 
     try {
-      const targetType = actualAccountType === 'Nonprofit' ? 'Business' : 'Nonprofit';
-      const response = await fetch(`${API_URL}/api/settings`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ accountType: targetType })
-      });
-
-      if (response.ok) {
-        setIsSwitching(false);
-        setSwitchSuccess(true);
-        setActiveTab(targetType);
-        setActualAccountType(targetType);
-        setShowSwitchModal(false);
-        setTimeout(() => setSwitchSuccess(false), 5000);
+      if (token) {
+        await fetch(`${API_URL}/api/settings`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ accountType: acct.accountType }),
+        });
       }
     } catch (err) {
-      console.error('Error switching account type:', err);
-      setIsSwitching(false);
+      console.error('Error updating billing account:', err);
+    } finally {
+      setTimeout(() => {
+        setActiveAccountId(acct.id);
+        setIsSwitchingAccount(false);
+        setShowBillingDrawer(false);
+        showToast(`Billing account view switched to ${acct.name} (${acct.shortType}).`);
+      }, 400);
     }
+  };
+
+  const handleAssignBillingRole = () => {
+    setShowRoleBanner(false);
+    showToast(`Billing account owner role assigned for ${activeAccount.name}.`);
   };
 
   const handleRefundSubmit = async (e) => {
     e.preventDefault();
     setIsSubmittingRefund(true);
-    
-    // 2 second mandatory delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    const auth = JSON.parse(localStorage.getItem('ms_admin_auth'));
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     const token = auth?.token;
 
     try {
-      const response = await fetch(`${API_URL}/api/tickets`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          category: 'Refund',
-          title: `Refund Request: ${refundForm.invoiceNumber}`,
-          description: `Refund requested for account ${refundForm.accountName}. \nSort Code: ${refundForm.shortCode} \nAccount Number: ${refundForm.accountNumber}`,
-          severity: 'B',
-          email: auth?.user?.email || 'admin@halalfood2021.onmicrosoft.com'
-        })
-      });
-
-      if (response.ok) {
+      if (token) {
+        await fetch(`${API_URL}/api/tickets`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            category: 'Refund',
+            title: `Refund Request: ${refundForm.invoiceNumber}`,
+            description: `Refund requested for account ${refundForm.accountName}.\nSort Code: ${refundForm.shortCode}\nAccount Number: ${refundForm.accountNumber}`,
+            severity: 'B',
+            email: auth?.email || 'muhayad@halalfoodauthority.com',
+          }),
+        });
+      }
+    } catch (err) {
+      console.error('Refund submit error:', err);
+    } finally {
+      setTimeout(() => {
         setIsSubmittingRefund(false);
         setRefundSuccess(true);
         setRefundForm({ invoiceNumber: '', accountName: '', shortCode: '', accountNumber: '' });
-      }
-    } catch (err) {
-      console.error('Error submitting refund:', err);
-      setIsSubmittingRefund(false);
-      alert('Failed to submit refund request.');
+      }, 600);
     }
   };
-  
-  const handleBuy = async () => {
-    if (checkoutStep === 'selection') {
-      setCheckoutStep('details');
-      return;
+
+  // Product details computed plans and pricing
+  const detailPlans = useMemo(
+    () => (selectedProduct ? buildPlansForProduct(selectedProduct) : []),
+    [selectedProduct]
+  );
+
+  const selectedPlan = detailPlans.find((pl) => pl.id === selectedPlanId) || null;
+
+  const canBuySelected = Boolean(
+    selectedPlan &&
+      (selectedPlan.isTrial || (subLength && billingFreq))
+  );
+
+  const computedUnitCost = useMemo(() => {
+    if (!selectedProduct) return { label: '', isStarting: true };
+    if (!selectedPlan) {
+      if (!selectedProduct.basePrice) {
+        return {
+          label: selectedProduct.priceText || 'Free',
+          isStarting: false,
+          total: 0,
+        };
+      }
+      return {
+        label: `£${selectedProduct.basePrice.toFixed(2)}`,
+        isStarting: true,
+        total: selectedProduct.basePrice * licenseQty,
+      };
     }
 
-    setIsPurchasing(true);
-    // Simulate API call
-    await new Promise(r => setTimeout(r, 2000));
-    setIsPurchasing(false);
-    setPurchaseSuccess(true);
-    setSelectedProduct(null);
-    setCheckoutStep('selection');
-    setCheckoutData({
-      invoiceNumber: '', cardName: '', cardNumber: '', expiry: '', cvv: '',
-      bankName: '', sortCode: '', accountNumber: ''
-    });
-    setTimeout(() => setPurchaseSuccess(false), 5000);
+    if (selectedPlan.isTrial) {
+      return { label: 'Free', isStarting: false, total: 0, suffix: 'for 1 month' };
+    }
+
+    let unit = selectedPlan.annualMonthlyPrice ?? selectedPlan.monthlyPrice ?? 0;
+    let suffix = '/license/month';
+    if (subLength === '1m') {
+      unit = selectedPlan.monthlyPrice ?? unit;
+      suffix = '/license/month';
+    } else if (subLength === '1y') {
+      if (billingFreq === 'yearly') {
+        unit = selectedPlan.annualPrice ?? unit * 12;
+        suffix = '/license/year';
+      } else {
+        unit = selectedPlan.annualMonthlyPrice ?? unit;
+        suffix = '/license/month';
+      }
+    } else if (subLength === '3y') {
+      if (billingFreq === '3years') {
+        unit = selectedPlan.threeYearPrice ?? (selectedPlan.annualPrice ?? unit * 12) * 3;
+        suffix = '/license/3 years';
+      } else if (billingFreq === 'yearly') {
+        unit = selectedPlan.annualPrice ?? unit * 12;
+        suffix = '/license/year';
+      } else {
+        unit = selectedPlan.threeYearMonthlyPrice ?? selectedPlan.annualMonthlyPrice ?? unit;
+        suffix = '/license/month';
+      }
+    }
+
+    const total = Number((unit * Math.max(1, Number(licenseQty) || 1)).toFixed(2));
+    return {
+      label: `£${total.toFixed(2)}`,
+      unitPrice: unit,
+      isStarting: false,
+      suffix: licenseQty > 1 ? ` total (${licenseQty} licenses)` : suffix,
+      total,
+    };
+  }, [selectedProduct, selectedPlan, subLength, billingFreq, licenseQty]);
+
+  const handleSelectPlanFromDropdown = (planId) => {
+    setSelectedPlanId(planId);
+    const pl = detailPlans.find((item) => item.id === planId);
+    if (pl) {
+      if (pl.isTrial) {
+        setSubLength('1m');
+        setBillingFreq('monthly');
+      } else {
+        if (!subLength) setSubLength('1y');
+        if (!billingFreq) setBillingFreq('monthly');
+      }
+    }
   };
+
+  const handleSelectPlanFromTable = (plan) => {
+    handleSelectPlanFromDropdown(plan.id);
+    buildPlanRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleCompletePurchase = (e) => {
+    e.preventDefault();
+    setIsPurchasing(true);
+    setTimeout(() => {
+      setIsPurchasing(false);
+      setShowCheckoutDrawer(false);
+      setCheckoutData({
+        invoiceNumber: '',
+        cardNumber: '',
+        expiry: '',
+        cvv: '',
+        bankName: '',
+        sortCode: '',
+        accountNumber: '',
+      });
+      showToast(
+        `Order placed for ${licenseQty} license${licenseQty > 1 ? 's' : ''} of ${
+          selectedPlan?.name || selectedProduct?.title
+        }.`
+      );
+    }, 900);
+  };
+
+  const compatibleAddons = useMemo(
+    () =>
+      [
+        PRODUCT_BY_ID['m365-copilot-addon'],
+        PRODUCT_BY_ID['teams-premium'],
+        PRODUCT_BY_ID['teams-phone-standard'],
+        PRODUCT_BY_ID['defender-endpoint-p2-prev'],
+      ].filter((p) => p && p.id !== selectedProduct?.id),
+    [selectedProduct]
+  );
+
+  const comparedProducts = compareIds.map((id) => PRODUCT_BY_ID[id]).filter(Boolean);
 
   return (
-    <div className="ps-container">
-      <div className="ps-breadcrumb">
-        Home &gt; <span>Purchase services</span>
-      </div>
+    <div className="ps-page" ref={pageRef}>
+      {/* Floating Copilot Pill (top-right, matching Dashboard & Active Users) */}
+      <button
+        type="button"
+        className="ps-copilot-pill"
+        title="Copilot"
+        aria-label="Copilot"
+        onClick={() => navigate('/copilot/overview')}
+      >
+        <img
+          src={copilotImgErr ? '/icons/m365/copilot.svg' : COPILOT_ICON_URL}
+          alt=""
+          width="20"
+          height="20"
+          onError={() => setCopilotImgErr(true)}
+        />
+      </button>
 
-      <div className="ps-header">
-        <h1 className="ps-title">Purchase services</h1>
-        <a href="#" className="ps-learn-more">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
-          Learn more about the new billing experience
-        </a>
-      </div>
-
-      <div className="ps-intro">
-        <p>Find products and services available to buy directly from Microsoft. Standard prices are shown below. If your organization qualifies for special pricing, it will be shown at checkout before the final purchase.</p>
-        <p>Choose up to three products to view a detailed comparison.</p>
-      </div>
-
-      <div className="ps-billing-account">
-        <div className="ps-ba-title">Billing account view</div>
-        <div className="ps-ba-details">
-          Products available for: <a href="#" className="ps-ba-link">Halal Food Foundation <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign: '-2px'}}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a> {actualAccountType === 'Nonprofit' ? '(Copilot Nonprofit account)' : '(Microsoft 365 Business account)'}
-        </div>
-        {/* <a href="#" className="ps-ba-link">Change billing account</a> */}
-      </div>
-
-      <div style={{ marginBottom: 24, display: 'flex', gap: 12 }}>
-        <button 
-          className="ps-switch-btn"
-          onClick={() => setShowSwitchModal(true)}
-        >
-          {/* {actualAccountType === 'Nonprofit' ? 'Switch to Business Account' : 'Switch to Nonprofit Account'} */}
-          {actualAccountType === 'Nonprofit' ? 'Switch to Business Account' : 'Switch to Nonprofit Account'}
-        </button>
-        <button 
-          className="ps-refund-btn"
-          onClick={() => setShowRefundModal(true)}
-        >
-          Request for Refund
-        </button>
-      </div>
-
-      {switchSuccess && (
-        <div className="ps-switch-success">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-          Your account has changed to {actualAccountType === 'Nonprofit' ? 'nonprofit' : 'business'} account
-        </div>
-      )}
-
-      {purchaseSuccess && (
-        <div className="ps-switch-success" style={{ backgroundColor: '#dff6dd', border: '1px solid #107c10', color: '#107c10' }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-          Purchase successful! Your new licenses are being prepared.
-        </div>
-      )}
-
-      <div className="ps-info-banner">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{marginTop: 2}}>
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        <div>
-          Purchases made with this billing account will appear on separate invoices. If you want your products to appear on a single invoice, choose a billing account associated with a Microsoft Customer Agreement. <a href="#" className="ps-ba-link">Learn more about billing accounts</a>
-        </div>
-      </div>
-
-      <div className="ps-tabs">
-        <div className={`ps-tab ${activeTab === 'Nonprofit' ? 'active' : ''}`} onClick={() => setActiveTab('Nonprofit')}>Nonprofit</div>
-        <div className={`ps-tab ${activeTab === 'Business' ? 'active' : ''}`} onClick={() => setActiveTab('Business')}>Business</div>
-      </div>
-
-      <div className="ps-controls">
-        <div className="ps-controls-title">View by category</div>
-        <div className="ps-controls-right">
-          <span>12 products showing</span>
-          <button className="ps-filter-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            Filter
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div className="ps-search">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" placeholder="Search all product categories" />
-          </div>
-        </div>
-      </div>
-
-      <div className="ps-pills">
-        {['Recommended', 'Microsoft 365', 'Office 365', 'Business apps', 'Collaboration and communication', 'Dynamics 365', 'Security and identity', 'Power BI', 'Windows', 'Other services', 'Add-ons'].map(pill => (
-          <button 
-            key={pill} 
-            className={`ps-pill ${activePill === pill ? 'active' : ''}`}
-            onClick={() => setActivePill(pill)}
+      {/* Main Content Wrapper */}
+      <div className="ps-inner">
+        {/* Breadcrumb */}
+        <nav className="ps-breadcrumb" aria-label="Breadcrumb">
+          <button
+            type="button"
+            className="ps-crumb-link"
+            onClick={() => navigate('/dashboard')}
           >
-            {pill}
+            Home
           </button>
-        ))}
-      </div>
+          <span className="ps-crumb-sep" aria-hidden="true">&gt;</span>
+          {selectedProduct ? (
+            <>
+              <button type="button" className="ps-crumb-link" onClick={backToCatalog}>
+                Purchase services
+              </button>
+              <span className="ps-crumb-sep" aria-hidden="true">&gt;</span>
+              <span className="ps-crumb-current">Product details</span>
+            </>
+          ) : (
+            <span className="ps-crumb-current">Purchase services</span>
+          )}
+        </nav>
 
-      {activeTab === 'Business' && activePill === 'Recommended' && (
-        <div className="ps-section">
-          <div className="ps-section-header">
-            <div className="ps-section-icon">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        {/* Success Toast Banner */}
+        {toastMessage && (
+          <div className="ps-msgbar ps-msgbar--success" role="status">
+            <span className="ps-msgbar-icon">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M5.2 8.2l1.9 1.9 3.7-4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            </div>
-            <div className="ps-section-title-wrap">
-              <div className="ps-section-title">Recommended</div>
-              <div className="ps-section-desc">We're showing you these products because they're compatible with others you own and will help you get the most out of your subscriptions.</div>
-            </div>
+            </span>
+            <span className="ps-msgbar-text">{toastMessage}</span>
+            <button
+              type="button"
+              className="ps-msgbar-close"
+              aria-label="Close"
+              onClick={() => setToastMessage('')}
+            >
+              <CloseIcon />
+            </button>
           </div>
-          
-          <div className="ps-section-title" style={{marginTop: 48, marginBottom: 24}}>Bestsellers for small &amp; medium businesses</div>
-          <div className="ps-grid">
-            {loading ? <p>Loading...</p> : products?.smb?.map(product => <ProductCard key={product.id} product={product} onBuy={setSelectedProduct} />)}
-          </div>
+        )}
 
-          <div className="ps-section-title" style={{marginTop: 48, marginBottom: 24}}>Bestsellers for enterprise</div>
-          <div className="ps-grid">
-            {loading ? <p>Loading...</p> : products?.enterprise?.map(product => <ProductCard key={product.id} product={product} onBuy={setSelectedProduct} />)}
-          </div>
-
-          <div className="ps-section-title" style={{marginTop: 48, marginBottom: 24}}>Standalone solutions</div>
-          <div className="ps-grid">
-            {loading ? <p>Loading...</p> : products?.standalone?.map(product => <ProductCard key={product.id} product={product} onBuy={setSelectedProduct} />)}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'Nonprofit' && activePill === 'Recommended' && (
-        <div className="ps-section">
-          <div className="ps-section-header">
-            <div className="ps-section-icon">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-              </svg>
+        {/* ============================================================
+            VIEW 1: MAIN CATALOG VIEW (admin.cloud.microsoft/#/catalog)
+           ============================================================ */}
+        {!selectedProduct ? (
+          <>
+            {/* Header Row */}
+            <div className="ps-header-row">
+              <h1 className="ps-page-title">Purchase services</h1>
+              <button
+                type="button"
+                className="ps-learn-btn"
+                onClick={() => navigate('/billing/accounts')}
+              >
+                <span className="ps-learn-icon">
+                  <BookIcon />
+                </span>
+                <span>Learn more about the new billing experience</span>
+              </button>
             </div>
-            <div className="ps-section-title-wrap">
-              <div className="ps-section-title">Recommended</div>
-              <div className="ps-section-desc">We're showing you these products because they're compatible with others you own and will help you get the most out of your subscriptions.</div>
-            </div>
-          </div>
-          
-          <div className="ps-section-title" style={{marginTop: 48, marginBottom: 24}}>Remote & hybrid work</div>
-          <div className="ps-grid ps-grid-2-col">
-            {loading ? <p>Loading...</p> : products?.nonprofit?.remoteWork?.map(product => <NonprofitProductCard key={product.id} product={product} onBuy={setSelectedProduct} />)}
-          </div>
 
-          <div className="ps-section-title" style={{marginTop: 48, marginBottom: 24}}>Analytics & process automation</div>
-          <div className="ps-grid ps-grid-2-col">
-            {loading ? <p>Loading...</p> : products?.nonprofit?.analytics?.map(product => <NonprofitProductCard key={product.id} product={product} onBuy={setSelectedProduct} />)}
-          </div>
-        </div>
-      )}
-      
-      {/* Floating Feedback Buttons */}
-      <div className="feedback-buttons" style={{position: 'fixed', bottom: '24px', right: '0', display: 'flex', flexDirection: 'column', zIndex: 100}}>
-        <button className="feedback-btn headset" title="Support" style={{width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#008272', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)'}}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-          </svg>
-        </button>
-        <button className="feedback-btn message" title="Feedback" style={{width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#242424', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)'}}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-          </svg>
-        </button>
-      </div>
+            {/* Intro Copy */}
+            <div className="ps-intro-copy">
+              <p>
+                Find products and services available to buy directly from Microsoft. Standard prices
+                are shown below. If your organization qualifies for special pricing, it will be shown
+                at checkout before the final purchase.
+              </p>
+              <p>Choose up to three products to view a detailed comparison.</p>
+            </div>
 
-      {showSwitchModal && (
-        <div className="ps-modal-overlay">
-          <div className="ps-modal">
-            <div className="ps-modal-header">
-              <h2>Confirm account change</h2>
-              <button onClick={() => setShowSwitchModal(false)}>✕</button>
-            </div>
-            <div className="ps-modal-body">
-              {isSwitching ? (
-                <div className="ps-switching-state">
-                  <div className="ps-spinner"></div>
-                  <p>Switching your account type... This may take a few moments.</p>
-                </div>
-              ) : (
-                <p>Are you sure you want to change to {actualAccountType === 'Nonprofit' ? 'business' : 'nonprofit'} account?. All the Microsoft feautures in your account will be suspended.</p>
-              )}
-            </div>
-            {!isSwitching && (
-              <div className="ps-modal-footer">
-                <button className="ps-modal-cancel" onClick={() => setShowSwitchModal(false)}>Cancel</button>
-                <button className="ps-modal-confirm" onClick={handleConfirmSwitch}>Confirm</button>
+            {/* Billing Account View */}
+            <div className="ps-billing-block" id="BillingAccountPickerBase">
+              <div className="ps-billing-label">Billing account view</div>
+              <div className="ps-billing-line">
+                <span>Products available for: </span>
+                <button
+                  type="button"
+                  className="ps-inline-link"
+                  onClick={() => navigate('/billing/accounts')}
+                >
+                  <span>{activeAccount.name}</span>
+                  <ExternalLinkIcon />
+                </button>
+                <span> ({activeAccount.shortType})</span>
               </div>
-            )}
-          </div>
-        </div>
-      )}
-      {showRefundModal && (
-        <div className="ps-modal-overlay">
-          <div className="ps-modal" style={{ maxWidth: 500 }}>
-            <div className="ps-modal-header">
-              <h2>Request for Refund</h2>
-              <button onClick={() => {
-                setShowRefundModal(false);
-                setRefundSuccess(false);
-                setIsSubmittingRefund(false);
-              }}>✕</button>
-            </div>
-            {refundSuccess ? (
-              <div className="ps-modal-body" style={{ textAlign: 'center', padding: '40px 24px' }}>
-                <div className="ps-switch-success" style={{ justifyContent: 'center', marginBottom: 0 }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-                  </svg>
-                  <span style={{ fontSize: 16 }}>Your request has been made, the billing team will be in contact with you shortly.</span>
-                </div>
-                <button 
-                  className="ps-modal-confirm" 
-                  style={{ marginTop: 24 }}
+              <div className="ps-billing-actions">
+                <button
+                  type="button"
+                  className="ps-inline-link"
+                  onClick={() => setShowBillingDrawer(true)}
+                >
+                  Change billing account
+                </button>
+                <span className="ps-billing-dot" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="ps-inline-link"
                   onClick={() => {
-                    setShowRefundModal(false);
                     setRefundSuccess(false);
+                    setShowRefundDrawer(true);
                   }}
                 >
-                  Close
+                  Request a refund
                 </button>
               </div>
-            ) : (
-              <form onSubmit={handleRefundSubmit}>
-                <div className="ps-modal-body">
-                  {isSubmittingRefund ? (
-                    <div className="ps-loading-wrap" style={{ padding: '40px 0' }}>
-                      <div className="ps-spinner"></div>
-                      <p>Processing your refund request...</p>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      <div className="refund-field">
-                        <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 600 }}>Invoice Number</label>
-                        <input 
-                          type="text" 
-                          style={{ width: '100%', padding: '8px', border: '1px solid #8a8886', borderRadius: 2 }}
-                          value={refundForm.invoiceNumber} 
-                          onChange={e => setRefundForm({...refundForm, invoiceNumber: e.target.value})} 
-                          required 
+            </div>
+
+            {/* Stacked Dismissible Fluent MessageBars */}
+            {(showInvoiceBanner || showRoleBanner) && (
+              <div className="ps-banners-stack">
+                {showInvoiceBanner && (
+                  <div className="ps-msgbar ps-msgbar--info" role="status">
+                    <span className="ps-msgbar-icon">
+                      <InfoCircleIcon />
+                    </span>
+                    <span className="ps-msgbar-text">
+                      We&apos;ve made changes to how often and when we send invoices to your
+                      organization.{' '}
+                      <button
+                        type="button"
+                        className="ps-msgbar-link"
+                        onClick={() => navigate('/billing/bills')}
+                      >
+                        Learn more about when to expect invoices from us.
+                      </button>
+                    </span>
+                    <button
+                      type="button"
+                      className="ps-msgbar-close"
+                      aria-label="Close message bar"
+                      onClick={() => setShowInvoiceBanner(false)}
+                    >
+                      <CloseIcon />
+                    </button>
+                  </div>
+                )}
+
+                {showRoleBanner && (
+                  <div className="ps-msgbar ps-msgbar--warning" role="alert">
+                    <span className="ps-msgbar-icon">
+                      <InfoCircleIcon />
+                    </span>
+                    <span className="ps-msgbar-text">
+                      Assign yourself a role for the {activeAccount.name} billing account so that
+                      you can use it to buy products and services.{' '}
+                      <button
+                        type="button"
+                        className="ps-msgbar-link"
+                        onClick={handleAssignBillingRole}
+                      >
+                        Assign a billing account role
+                      </button>
+                    </span>
+                    <button
+                      type="button"
+                      className="ps-msgbar-close"
+                      aria-label="Close"
+                      onClick={() => setShowRoleBanner(false)}
+                    >
+                      <CloseIcon />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Sticky Right Toolbar Strip (matches live admin.cloud.microsoft scroll behavior) */}
+            <div className="ps-sticky-bar">
+              <div className="ps-toolbar-controls">
+                <span className="ps-results-count">
+                  {displayedCount} {displayedCount === 1 ? 'product' : 'products'} showing
+                </span>
+
+                {/* Fluent Filter Dropdown */}
+                <div className="ps-filter-wrap" ref={filterRef}>
+                  <button
+                    type="button"
+                    className={`ps-filter-btn${filterOpen || hasActiveFilters ? ' is-active' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={filterOpen}
+                    onClick={() => {
+                      setFilterOpen((v) => !v);
+                      setPriceSubmenuOpen(false);
+                    }}
+                  >
+                    <FilterIcon />
+                    <span>
+                      Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                    </span>
+                    <ChevronDownIcon />
+                  </button>
+
+                  {filterOpen && (
+                    <div className="ps-filter-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={`ps-filter-clear${!hasActiveFilters ? ' is-disabled' : ''}`}
+                        disabled={!hasActiveFilters}
+                        onClick={clearAllFilters}
+                      >
+                        <ClearFilterIcon />
+                        <span>Clear filter</span>
+                      </button>
+
+                      <div className="ps-filter-divider" />
+
+                      <label className="ps-filter-item">
+                        <input
+                          type="checkbox"
+                          checked={filters.owned}
+                          onChange={(e) =>
+                            setFilters((prev) => ({ ...prev, owned: e.target.checked }))
+                          }
                         />
-                      </div>
-                      <div className="refund-field">
-                        <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 600 }}>Account Name</label>
-                        <input 
-                          type="text" 
-                          style={{ width: '100%', padding: '8px', border: '1px solid #8a8886', borderRadius: 2 }}
-                          value={refundForm.accountName} 
-                          onChange={e => setRefundForm({...refundForm, accountName: e.target.value})} 
-                          required 
+                        <span>You own this</span>
+                      </label>
+
+                      <label className="ps-filter-item">
+                        <input
+                          type="checkbox"
+                          checked={filters.promotion}
+                          onChange={(e) =>
+                            setFilters((prev) => ({ ...prev, promotion: e.target.checked }))
+                          }
                         />
-                      </div>
-                      <div className="refund-field">
-                        <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 600 }}>Sort Code</label>
-                        <input 
-                          type="text" 
-                          style={{ width: '100%', padding: '8px', border: '1px solid #8a8886', borderRadius: 2 }}
-                          value={refundForm.shortCode} 
-                          onChange={e => setRefundForm({...refundForm, shortCode: e.target.value})} 
-                          required
+                        <span>Promotion available</span>
+                      </label>
+
+                      <label className="ps-filter-item">
+                        <input
+                          type="checkbox"
+                          checked={filters.trial}
+                          onChange={(e) =>
+                            setFilters((prev) => ({ ...prev, trial: e.target.checked }))
+                          }
                         />
-                      </div>
-                      <div className="refund-field">
-                        <label style={{ display: 'block', fontSize: 13, marginBottom: 4, fontWeight: 600 }}>Account Number</label>
-                        <input 
-                          type="text" 
-                          style={{ width: '100%', padding: '8px', border: '1px solid #8a8886', borderRadius: 2 }}
-                          value={refundForm.accountNumber} 
-                          onChange={e => setRefundForm({...refundForm, accountNumber: e.target.value})} 
-                          required 
+                        <span>Trial available</span>
+                      </label>
+
+                      <label className="ps-filter-item">
+                        <input
+                          type="checkbox"
+                          checked={filters.payg}
+                          onChange={(e) =>
+                            setFilters((prev) => ({ ...prev, payg: e.target.checked }))
+                          }
                         />
+                        <span>Pay-as-you-go available</span>
+                      </label>
+
+                      <div className="ps-filter-submenu-wrap">
+                        <button
+                          type="button"
+                          className="ps-filter-sub-trigger"
+                          aria-expanded={priceSubmenuOpen}
+                          onClick={() => setPriceSubmenuOpen((v) => !v)}
+                        >
+                          <span>Price</span>
+                          <ChevronRightIcon />
+                        </button>
+
+                        {priceSubmenuOpen && (
+                          <div className="ps-filter-submenu" role="menu">
+                            {[
+                              { id: 'all', label: 'All prices' },
+                              { id: 'free', label: 'Free' },
+                              { id: 'under10', label: 'Under £10 / license' },
+                              { id: '10to25', label: '£10 – £25 / license' },
+                              { id: 'over25', label: 'Over £25 / license' },
+                            ].map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                className={`ps-filter-sub-opt${
+                                  filters.priceRange === opt.id ? ' is-selected' : ''
+                                }`}
+                                onClick={() => {
+                                  setFilters((prev) => ({ ...prev, priceRange: opt.id }));
+                                  setPriceSubmenuOpen(false);
+                                }}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
+
+                      <label className="ps-filter-item">
+                        <input
+                          type="checkbox"
+                          checked={filters.nonprofit}
+                          onChange={(e) =>
+                            setFilters((prev) => ({ ...prev, nonprofit: e.target.checked }))
+                          }
+                        />
+                        <span>Nonprofit Pricing</span>
+                      </label>
                     </div>
                   )}
                 </div>
-                {!isSubmittingRefund && (
-                  <div className="ps-modal-footer">
-                    <button type="button" className="ps-modal-cancel" onClick={() => setShowRefundModal(false)}>Cancel</button>
-                    <button type="submit" className="ps-modal-confirm">Submit Request</button>
+
+                {/* Search Box */}
+                <div className="ps-search-box">
+                  <span className="ps-search-icon">
+                    <SearchIcon />
+                  </span>
+                  <input
+                    id="catalog-search-products"
+                    name="catalogSearch"
+                    type="text"
+                    className="ps-search-input"
+                    placeholder="Search all products"
+                    aria-label="Search all products"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="ps-search-clear"
+                      aria-label="Clear search"
+                      onClick={() => setSearchQuery('')}
+                    >
+                      <CloseIcon size={10} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Category Heading (scrolls naturally with pills while right controls stay pinned) */}
+            <h3 className="ps-category-heading" id="ModernBrowseOfferCategoryFilter">
+              View by category
+            </h3>
+
+            {/* 11 Category Pills */}
+            <div className="ps-category-pills" role="group" aria-label="View by category">
+              {CATEGORIES.map((cat) => {
+                const isSelected = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`ps-cat-pill${isSelected ? ' is-selected' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setActiveCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Product Sections */}
+            {isDefaultRecommended ? (
+              <div className="ps-sections-wrap">
+                {RECOMMENDED_SECTIONS.map((section) => {
+                  const items = section.productIds
+                    .map((id) => PRODUCT_BY_ID[id])
+                    .filter(Boolean);
+                  return (
+                    <section key={section.id} className="ps-catalog-section">
+                      <h4 className="ps-section-heading">{section.title}</h4>
+                      <div className="ps-grid">
+                        {items.map((product, idx) => (
+                          <ProductTile
+                            key={`${section.id}-${product.id}-${idx}`}
+                            product={product}
+                            isCompared={compareIds.includes(product.id)}
+                            compareDisabled={compareIds.length >= 3}
+                            onOpenDetails={openProductDetails}
+                            onToggleCompare={handleToggleCompare}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="ps-sections-wrap">
+                <section className="ps-catalog-section">
+                  <h4 className="ps-section-heading">
+                    {searchQuery.trim()
+                      ? `Search results for "${searchQuery.trim()}"`
+                      : activeCategory}
+                  </h4>
+
+                  {filteredCategoryProducts.length > 0 ? (
+                    <div className="ps-grid">
+                      {filteredCategoryProducts.map((product) => (
+                        <ProductTile
+                          key={product.id}
+                          product={product}
+                          isCompared={compareIds.includes(product.id)}
+                          compareDisabled={compareIds.length >= 3}
+                          onOpenDetails={openProductDetails}
+                          onToggleCompare={handleToggleCompare}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="ps-empty-state">
+                      <EmptyCompareIllustration />
+                      <p className="ps-empty-title">No matching products found.</p>
+                      <p className="ps-empty-sub">
+                        Try adjusting your search keywords, category, or active filters.
+                      </p>
+                      <button
+                        type="button"
+                        className="ps-details-btn"
+                        onClick={() => {
+                          setSearchQuery('');
+                          clearAllFilters();
+                          setActiveCategory('Recommended');
+                        }}
+                      >
+                        Reset filters
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+          </>
+        ) : detailLoadingText ? (
+          /* Authentic brief in-canvas Fluent transition matching admin.cloud.microsoft */
+          <div className="ps-detail-loading">
+            <div className="ps-detail-loading-text">{detailLoadingText}</div>
+            <div className="ps-detail-spinner" role="progressbar" aria-label={detailLoadingText} />
+          </div>
+        ) : (
+          /* ============================================================
+             VIEW 2: PRODUCT DETAILS SUBPAGE (#/catalog/m/offer-details/...)
+             ============================================================ */
+          <div className="ps-details-view">
+            {/* Header Row with 4-square Microsoft Logo */}
+            <div className="ps-header-row">
+              <div className="ps-detail-title-wrap">
+                <MicrosoftFourSquare size={28} />
+                <h1 className="ps-page-title">{selectedProduct.title}</h1>
+              </div>
+
+              <button
+                type="button"
+                className="ps-learn-btn"
+                onClick={() => navigate('/billing/accounts')}
+              >
+                <span className="ps-learn-icon">
+                  <BookIcon />
+                </span>
+                <span>Learn more about the new billing experience</span>
+              </button>
+            </div>
+
+            {/* Product Tags */}
+            {selectedProduct.tags && selectedProduct.tags.length > 0 && (
+              <div className="ps-detail-tags">
+                {selectedProduct.tags.map((tag) => (
+                  <span key={tag} className="ps-tag-pill">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Description */}
+            <p className="ps-detail-desc">{selectedProduct.desc}</p>
+
+            {/* Billing Account View */}
+            <div className="ps-billing-block">
+              <div className="ps-billing-label">Billing account view</div>
+              <div className="ps-billing-line">
+                <span>Buy products using: </span>
+                <button
+                  type="button"
+                  className="ps-inline-link"
+                  onClick={() => navigate('/billing/accounts')}
+                >
+                  <span>{activeAccount.name}</span>
+                  <ExternalLinkIcon />
+                </button>
+                <span> ({activeAccount.shortType})</span>
+              </div>
+              <div className="ps-billing-actions">
+                <button
+                  type="button"
+                  className="ps-inline-link"
+                  onClick={() => setShowBillingDrawer(true)}
+                >
+                  Change billing account
+                </button>
+              </div>
+            </div>
+
+            {/* Role Warning Bar */}
+            {showRoleBanner && (
+              <div className="ps-banners-stack">
+                <div className="ps-msgbar ps-msgbar--warning" role="alert">
+                  <span className="ps-msgbar-icon">
+                    <InfoCircleIcon />
+                  </span>
+                  <span className="ps-msgbar-text">
+                    Assign yourself a role for the {activeAccount.name} billing account so that you
+                    can use it to buy products and services.{' '}
+                    <button
+                      type="button"
+                      className="ps-msgbar-link"
+                      onClick={handleAssignBillingRole}
+                    >
+                      Assign a billing account role
+                    </button>
+                  </span>
+                  <button
+                    type="button"
+                    className="ps-msgbar-close"
+                    aria-label="Close"
+                    onClick={() => setShowRoleBanner(false)}
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Build Your Plan Configurator */}
+            <section className="ps-build-plan" ref={buildPlanRef}>
+              <h2 className="ps-build-heading">Build your plan</h2>
+
+              {/* Row 1: Select a plan* + Subscription length* */}
+              <div className="ps-build-row ps-build-row--top">
+                <div className="ps-build-col ps-build-col--plan">
+                  <h3 className="ps-field-label">
+                    Select a plan<span className="ps-req">*</span>
+                  </h3>
+                  <div className="ps-select-wrap">
+                    <select
+                      id="select-plan-dropdown"
+                      name="selectedPlan"
+                      className="ps-select"
+                      value={selectedPlanId}
+                      onChange={(e) => handleSelectPlanFromDropdown(e.target.value)}
+                    >
+                      <option value="">Choose one from below</option>
+                      {detailPlans.map((pl) => (
+                        <option key={pl.id} value={pl.id}>
+                          {pl.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="ps-select-chevron" aria-hidden="true">
+                      <ChevronDownIcon />
+                    </span>
+                  </div>
+                </div>
+
+                <div className="ps-build-col ps-build-col--length">
+                  <h3 className="ps-field-label">
+                    Subscription length<span className="ps-req">*</span>
+                  </h3>
+                  <div className="ps-radio-group" role="radiogroup" aria-label="Subscription length">
+                    {[
+                      { value: '1m', label: '1 month' },
+                      { value: '1y', label: '1 year' },
+                      { value: '3y', label: '3 years' },
+                    ].map((opt) => {
+                      const disabled =
+                        selectedPlan?.isTrial && opt.value !== '1m';
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`ps-radio-opt${disabled ? ' is-disabled' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="subscriptionLength"
+                            value={opt.value}
+                            checked={subLength === opt.value}
+                            disabled={disabled}
+                            onChange={() => {
+                              setSubLength(opt.value);
+                              if (opt.value === '1m') setBillingFreq('monthly');
+                              if (opt.value === '1y' && billingFreq === '3years') {
+                                setBillingFreq('yearly');
+                              }
+                            }}
+                          />
+                          <span className="ps-radio-circle" aria-hidden="true" />
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Billing frequency* + Select license quantity + Cost */}
+              <div className="ps-build-row ps-build-row--bottom">
+                <div className="ps-build-col">
+                  <h3 className="ps-field-label">
+                    Billing frequency<span className="ps-req">*</span>
+                  </h3>
+                  <div className="ps-radio-group" role="radiogroup" aria-label="Billing frequency">
+                    {[
+                      { value: 'monthly', label: 'Pay monthly' },
+                      { value: 'yearly', label: 'Pay yearly' },
+                      { value: '3years', label: 'Pay every 3 years' },
+                    ].map((opt) => {
+                      const disabled =
+                        selectedPlan?.isTrial ||
+                        (subLength === '1m' && opt.value !== 'monthly') ||
+                        (subLength === '1y' && opt.value === '3years');
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`ps-radio-opt${disabled ? ' is-disabled' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="billingFrequency"
+                            value={opt.value}
+                            checked={billingFreq === opt.value}
+                            disabled={disabled}
+                            onChange={() => setBillingFreq(opt.value)}
+                          />
+                          <span className="ps-radio-circle" aria-hidden="true" />
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="ps-build-col">
+                  <h3 className="ps-field-label">Select license quantity</h3>
+                  <div className="ps-spinbutton">
+                    <input
+                      id="license-quantity-input"
+                      name="licenseQuantity"
+                      type="number"
+                      min={1}
+                      max={300}
+                      value={licenseQty}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setLicenseQty(Number.isNaN(val) || val < 1 ? 1 : Math.min(300, val));
+                      }}
+                    />
+                    <div className="ps-spin-arrows">
+                      <button
+                        type="button"
+                        aria-label="Increase quantity by 1"
+                        onClick={() => setLicenseQty((q) => Math.min(300, q + 1))}
+                      >
+                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6">
+                          <path d="M2.5 7.5L6 4l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity by 1"
+                        onClick={() => setLicenseQty((q) => Math.max(1, q - 1))}
+                      >
+                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6">
+                          <path d="M2.5 4.5L6 8l3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="ps-build-col">
+                  <h3 className="ps-field-label">Cost</h3>
+                  <div className="ps-cost-line">
+                    {computedUnitCost.isStarting ? (
+                      <>
+                        <span>Starting at </span>
+                        <strong>{computedUnitCost.label}</strong>
+                        <span>/license</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>{computedUnitCost.label}</strong>
+                        {computedUnitCost.suffix && <span>{computedUnitCost.suffix}</span>}
+                      </>
+                    )}
+                  </div>
+                  <p className="ps-cost-sub">final price, taxes and fees shown in checkout</p>
+                  <button
+                    type="button"
+                    className="ps-buy-primary-btn"
+                    disabled={!canBuySelected}
+                    onClick={() => setShowCheckoutDrawer(true)}
+                  >
+                    {selectedPlan?.isTrial ? 'Start free trial' : 'Buy'}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 4 Pivot Tabs */}
+            <div className="ps-pivot-tabs" role="tablist">
+              {[
+                { id: 'plans', label: 'Plans and pricing' },
+                { id: 'compare', label: 'Compare details' },
+                { id: 'prerequisites', label: 'Prerequisites' },
+                { id: 'addons', label: 'Add-ons' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDetailTab === tab.id}
+                  className={`ps-pivot-tab${activeDetailTab === tab.id ? ' is-selected' : ''}`}
+                  onClick={() => setActiveDetailTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Tab 1: Plans and pricing */}
+            {activeDetailTab === 'plans' && (
+              <div className="ps-pivot-panel">
+                <p className="ps-plans-notice">
+                  Standard prices are shown below. If your organization qualifies for special
+                  pricing, it will be shown at checkout before the final purchase.
+                </p>
+
+                <div className="ps-plans-table-wrap">
+                  <table className="ps-plans-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '21%' }}>Plans</th>
+                        <th style={{ width: '27%' }}>Subscription length &amp; unit price (GBP)</th>
+                        <th style={{ width: '33%' }}>Description</th>
+                        <th style={{ width: '11%' }}>
+                          <span className="ps-th-tags">
+                            Tags
+                            <button
+                              type="button"
+                              className="ps-th-info-btn"
+                              aria-label="What are tags?"
+                              onClick={() => setShowTagsTooltip((v) => !v)}
+                            >
+                              <InfoCircleIcon />
+                            </button>
+                            {showTagsTooltip && (
+                              <span className="ps-th-tooltip" role="tooltip">
+                                A tag identifies types of information or keyword descriptions tied
+                                to a product or plan. For example, if a trial or promotion is
+                                available, if it&apos;s a pay-as-you-go product, or if it&apos;s a
+                                product you already own.
+                              </span>
+                            )}
+                          </span>
+                        </th>
+                        <th style={{ width: '8%' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detailPlans.map((plan) => (
+                        <tr
+                          key={plan.id}
+                          className={selectedPlanId === plan.id ? 'is-selected-row' : ''}
+                        >
+                          <td className="ps-plan-name-cell">{plan.name}</td>
+                          <td className="ps-plan-price-cell">
+                            {plan.isTrial ? (
+                              <div>Free for 1 month</div>
+                            ) : plan.monthlyPrice === 0 && plan.annualPrice === 0 ? (
+                              <div>Free</div>
+                            ) : (
+                              <>
+                                <div>
+                                  1 month - £{plan.monthlyPrice.toFixed(2)} license/month
+                                </div>
+                                {plan.annualMonthlyPrice != null && (
+                                  <div>
+                                    1 year - £{plan.annualMonthlyPrice.toFixed(2)} license/month, £
+                                    {plan.annualPrice.toFixed(2)} license/year
+                                  </div>
+                                )}
+                                {plan.threeYearPrice != null && (
+                                  <div>
+                                    3 years - £{plan.threeYearMonthlyPrice.toFixed(2)}{' '}
+                                    license/month, £{plan.annualPrice.toFixed(2)} license/year, £
+                                    {plan.threeYearPrice.toFixed(2)} license/3 years
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </td>
+                          <td className="ps-plan-desc-cell">{plan.desc}</td>
+                          <td className="ps-plan-tags-cell">
+                            {plan.tags && plan.tags.length > 0
+                              ? plan.tags.map((tag) => (
+                                  <span key={tag} className="ps-tag-pill">
+                                    {tag}
+                                  </span>
+                                ))
+                              : null}
+                          </td>
+                          <td className="ps-plan-action-cell">
+                            <button
+                              type="button"
+                              className="ps-inline-link"
+                              onClick={() => handleSelectPlanFromTable(plan)}
+                            >
+                              {selectedPlanId === plan.id ? 'Selected' : 'Select'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Compare details */}
+            {activeDetailTab === 'compare' && (
+              <div className="ps-pivot-panel ps-empty-tab">
+                <EmptyCompareIllustration />
+                <p className="ps-empty-title">There are no compare details to display.</p>
+              </div>
+            )}
+
+            {/* Tab 3: Prerequisites */}
+            {activeDetailTab === 'prerequisites' && (
+              <div className="ps-pivot-panel">
+                {selectedProduct.prerequisites && selectedProduct.prerequisites.length > 0 ? (
+                  <div className="ps-prereq-box">
+                    <h4 className="ps-prereq-title">Required qualifying plans</h4>
+                    <p className="ps-prereq-sub">
+                      To assign licenses for {selectedProduct.title}, users must also have one of
+                      the following qualifying subscriptions:
+                    </p>
+                    <ul className="ps-prereq-list">
+                      {selectedProduct.prerequisites.map((req) => (
+                        <li key={req}>{req}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="ps-empty-tab">
+                    <EmptyCompareIllustration />
+                    <p className="ps-empty-title">
+                      No prerequisites are required for this product.
+                    </p>
                   </div>
                 )}
-              </form>
+              </div>
             )}
+
+            {/* Tab 4: Add-ons */}
+            {activeDetailTab === 'addons' && (
+              <div className="ps-pivot-panel">
+                <div className="ps-grid">
+                  {compatibleAddons.map((addon) => (
+                    <ProductTile
+                      key={addon.id}
+                      product={addon}
+                      isCompared={compareIds.includes(addon.id)}
+                      compareDisabled={compareIds.length >= 3}
+                      onOpenDetails={openProductDetails}
+                      onToggleCompare={handleToggleCompare}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Compare Floating Bar (when 1..3 products checked) */}
+      {!selectedProduct && compareIds.length > 0 && (
+        <div className="ps-compare-bar" role="region" aria-label="Product comparison tray">
+          <div className="ps-compare-bar-items">
+            <span className="ps-compare-bar-title">
+              Compare products ({compareIds.length}/3):
+            </span>
+            {comparedProducts.map((p) => (
+              <span key={p.id} className="ps-compare-chip">
+                <span>{p.title}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${p.title} from comparison`}
+                  onClick={() => handleToggleCompare(p)}
+                >
+                  <CloseIcon size={9} />
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="ps-compare-bar-actions">
+            <button
+              type="button"
+              className="ps-details-btn"
+              onClick={() => setCompareIds([])}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              className="ps-buy-primary-btn ps-buy-primary-btn--inline"
+              disabled={compareIds.length < 2}
+              onClick={() => setShowCompareModal(true)}
+            >
+              Compare ({compareIds.length})
+            </button>
           </div>
         </div>
       )}
-      {selectedProduct && (
-        <div className="purchase-modal-overlay">
-          <div className="purchase-modal">
-            <button className="pm-close-btn" onClick={() => setSelectedProduct(null)}>✕</button>
-            <div className="pm-header">
-              <div className="pm-title-wrap">
-                <svg className="pm-logo" viewBox="0 0 23 23">
-                  <path fill="#f35325" d="M1 1h10v10H1z"/>
-                  <path fill="#81bc06" d="M12 1h10v10H12z"/>
-                  <path fill="#05a6f0" d="M1 12h10v10H1z"/>
-                  <path fill="#ffba08" d="M12 12h10v10H12z"/>
-                </svg>
-                <h2 className="pm-title">{selectedProduct.title}</h2>
-              </div>
-              <a href="#" className="pm-learn-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                Learn more about the new billing experience
-              </a>
+
+      {/* Docked Bottom-Right Support & Feedback Pills (matching Dashboard & Active Users) */}
+      <div className="ps-dock-pills">
+        <button
+          type="button"
+          className="ps-dock-btn ps-dock-btn--help"
+          onClick={() => navigate('/support/contact')}
+        >
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M4 11V9.8a6 6 0 0 1 12 0V11" strokeLinecap="round" />
+            <rect x="2.5" y="10.5" width="3" height="5" rx="1.2" />
+            <rect x="14.5" y="10.5" width="3" height="5" rx="1.2" />
+            <path d="M16 15.5c0 1.4-1.3 2.2-3 2.2h-2" strokeLinecap="round" />
+          </svg>
+          <span>Help &amp; support</span>
+        </button>
+        <button
+          type="button"
+          className="ps-dock-btn ps-dock-btn--feedback"
+          title="Give Feedback"
+          aria-label="Give Feedback"
+          onClick={() => showToast('Thank you for your feedback on the Microsoft 365 Marketplace.')}
+        >
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M3.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.7V15H3.5A1.5 1.5 0 0 1 2 13.5V6a1.5 1.5 0 0 1 1.5-1.5z" />
+          </svg>
+          <span>Give Feedback</span>
+        </button>
+      </div>
+
+      {/* ============================================================
+          DRAWER 1: CHANGE BILLING ACCOUNT (syncs /api/settings)
+         ============================================================ */}
+      {showBillingDrawer && (
+        <div
+          className="ps-drawer-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowBillingDrawer(false);
+          }}
+        >
+          <div className="ps-drawer" role="dialog" aria-label="Change billing account">
+            <div className="ps-drawer-header">
+              <h2>Change billing account</h2>
+              <button
+                type="button"
+                className="ps-drawer-close"
+                aria-label="Close"
+                onClick={() => setShowBillingDrawer(false)}
+              >
+                <CloseIcon size={14} />
+              </button>
             </div>
-            
-            <div className="pm-body">
-              {checkoutStep === 'selection' ? (
+            <div className="ps-drawer-body">
+              <p className="ps-drawer-intro">
+                Select which billing account to view and buy products with. Pricing and available
+                agreements depend on your selected billing account.
+              </p>
+
+              <div className="ps-account-list">
+                {BILLING_ACCOUNTS.map((acct) => {
+                  const selected = acct.id === activeAccountId;
+                  return (
+                    <button
+                      key={acct.id}
+                      type="button"
+                      className={`ps-account-card${selected ? ' is-selected' : ''}`}
+                      disabled={isSwitchingAccount}
+                      onClick={() => handleSwitchBillingAccount(acct)}
+                    >
+                      <div className="ps-account-card-top">
+                        <span className="ps-account-card-name">
+                          {acct.name} ({acct.shortType})
+                        </span>
+                        {selected && <span className="ps-tag-pill">CURRENT</span>}
+                      </div>
+                      <div className="ps-account-card-sub">{acct.agreement}</div>
+                      <div className="ps-account-card-loc">{acct.location}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isSwitchingAccount && (
+                <div className="ps-drawer-spinner-row">
+                  <div className="ps-detail-spinner ps-detail-spinner--sm" />
+                  <span>Updating billing account...</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          DRAWER 2: CHECKOUT (from Product Details -> Buy)
+         ============================================================ */}
+      {showCheckoutDrawer && selectedProduct && (
+        <div
+          className="ps-drawer-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isPurchasing) setShowCheckoutDrawer(false);
+          }}
+        >
+          <div className="ps-drawer ps-drawer--wide" role="dialog" aria-label="Checkout">
+            <div className="ps-drawer-header">
+              <h2>Checkout</h2>
+              <button
+                type="button"
+                className="ps-drawer-close"
+                aria-label="Close"
+                onClick={() => !isPurchasing && setShowCheckoutDrawer(false)}
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+
+            <form className="ps-drawer-body" onSubmit={handleCompletePurchase}>
+              <div className="ps-order-summary">
+                <div className="ps-order-title">
+                  {selectedPlan?.name || selectedProduct.title}
+                </div>
+                <div className="ps-order-meta">
+                  <span>Billing account: {activeAccount.name} ({activeAccount.shortType})</span>
+                  <span>
+                    Quantity: {licenseQty} license{licenseQty > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <div className="ps-order-total">
+                  <span>Estimated subtotal (before taxes)</span>
+                  <strong>{computedUnitCost.label}</strong>
+                </div>
+              </div>
+
+              <div className="ps-form-group">
+                <label htmlFor="checkout-inv">Reference / Invoice number</label>
+                <input
+                  id="checkout-inv"
+                  name="invoiceNumber"
+                  type="text"
+                  placeholder="INV-2026-0001"
+                  value={checkoutData.invoiceNumber}
+                  onChange={(e) =>
+                    setCheckoutData((prev) => ({ ...prev, invoiceNumber: e.target.value }))
+                  }
+                />
+              </div>
+
+              {!selectedPlan?.isTrial && (
                 <>
-                  <div className="pm-desc">{selectedProduct.desc}</div>
-                  <div className="pm-grid">
-                    <div>
-                      <div className="pm-section-title">Select license quantity</div>
-                      <input 
-                        type="number" 
-                        className="pm-quantity-input" 
-                        value={purchaseQty} 
-                        onChange={e => setPurchaseQty(e.target.value)} 
-                        min="1"
-                      />
-                    </div>
-                    
-                    <div>
-                      <div className="pm-section-title">Select billing frequency*</div>
-                      <div className="pm-frequency-list">
-                        <div className="pm-radio-item" onClick={() => setBillingFreq('monthly')}>
-                          <div className={`pm-radio-circle ${billingFreq === 'monthly' ? 'active' : ''}`}></div>
-                          <div className="pm-radio-text">
-                            <span className="pm-radio-label">
-                              {selectedProduct.price.startsWith('Free') ? 'Free' : `£${(parseFloat(selectedProduct.price.match(/[\d.]+/)?.[0]) || 0).toFixed(2)}`} license/year
-                            </span>
-                            <span className="pm-radio-subtext">Pay monthly, annual commitment</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="pm-section-title">Subtotal before applicable taxes</div>
-                      <div className="pm-subtotal-val">
-                        {selectedProduct.price.startsWith('Free') ? 'Free' : 
-                          `£${(purchaseQty * (parseFloat(selectedProduct.price.match(/[\d.]+/)?.[0]) || 0) * (billingFreq === 'yearly' ? 12 : 1)).toFixed(2)}`
-                        }
-                      </div>
-                      <div style={{display: 'flex', alignItems: 'center'}}>
-                        <button 
-                          className="pm-buy-btn" 
-                          onClick={handleBuy}
-                          disabled={isPurchasing}
-                        >
-                          {isPurchasing ? 'Processing...' : 'Buy'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="pm-checkout-form">
-                  <div className="pm-checkout-title">Checkout details</div>
-                  
-                  <div className="pm-form-section">
-                    <label className="pm-form-label">Invoice Number*</label>
-                    <input 
-                      type="text" 
-                      className="pm-form-input"
-                      placeholder="INV-2026-XXXX"
-                      value={checkoutData.invoiceNumber}
-                      onChange={e => setCheckoutData({...checkoutData, invoiceNumber: e.target.value})}
-                    />
-                  </div>
-
-                  <div className="pm-form-section">
-                    <label className="pm-form-label">How would you like to pay?*</label>
-                    <div className="pm-method-selector">
-                      <label className="pm-method-opt">
-                        <input 
-                          type="radio" 
-                          name="payMethod" 
-                          checked={paymentMethod === 'card'} 
+                  <div className="ps-form-group">
+                    <label>Payment method</label>
+                    <div className="ps-pay-methods">
+                      <label className="ps-radio-opt">
+                        <input
+                          type="radio"
+                          name="payMethod"
+                          checked={paymentMethod === 'card'}
                           onChange={() => setPaymentMethod('card')}
                         />
+                        <span className="ps-radio-circle" aria-hidden="true" />
                         <span>Credit or debit card</span>
                       </label>
-                      <label className="pm-method-opt">
-                        <input 
-                          type="radio" 
-                          name="payMethod" 
-                          checked={paymentMethod === 'bank'} 
+                      <label className="ps-radio-opt">
+                        <input
+                          type="radio"
+                          name="payMethod"
+                          checked={paymentMethod === 'bank'}
                           onChange={() => setPaymentMethod('bank')}
                         />
+                        <span className="ps-radio-circle" aria-hidden="true" />
                         <span>Bank account</span>
                       </label>
                     </div>
                   </div>
 
                   {paymentMethod === 'card' ? (
-                    <div className="pm-card-fields">
-                      <div className="pm-form-section">
-                        <label className="pm-form-label">Card Number*</label>
-                        <input 
-                          type="text" 
-                          className="pm-form-input" 
+                    <>
+                      <div className="ps-form-group">
+                        <label htmlFor="checkout-card">Card number*</label>
+                        <input
+                          id="checkout-card"
+                          name="cardNumber"
+                          type="text"
                           placeholder="XXXX XXXX XXXX XXXX"
+                          required
                           value={checkoutData.cardNumber}
-                          onChange={e => setCheckoutData({...checkoutData, cardNumber: e.target.value})}
+                          onChange={(e) =>
+                            setCheckoutData((prev) => ({ ...prev, cardNumber: e.target.value }))
+                          }
                         />
                       </div>
-                      <div style={{display: 'flex', gap: 16}}>
-                        <div className="pm-form-section" style={{flex: 1}}>
-                          <label className="pm-form-label">Expiration (MM/YY)*</label>
-                          <input 
-                            type="text" 
-                            className="pm-form-input" 
+                      <div className="ps-form-row-2">
+                        <div className="ps-form-group">
+                          <label htmlFor="checkout-exp">Expiration (MM/YY)*</label>
+                          <input
+                            id="checkout-exp"
+                            name="expiry"
+                            type="text"
                             placeholder="MM/YY"
+                            required
                             value={checkoutData.expiry}
-                            onChange={e => setCheckoutData({...checkoutData, expiry: e.target.value})}
+                            onChange={(e) =>
+                              setCheckoutData((prev) => ({ ...prev, expiry: e.target.value }))
+                            }
                           />
                         </div>
-                        <div className="pm-form-section" style={{flex: 1}}>
-                          <label className="pm-form-label">CVV*</label>
-                          <input 
-                            type="text" 
-                            className="pm-form-input" 
-                            placeholder="XXX"
+                        <div className="ps-form-group">
+                          <label htmlFor="checkout-cvv">Security code*</label>
+                          <input
+                            id="checkout-cvv"
+                            name="cvv"
+                            type="text"
+                            placeholder="CVV"
+                            required
                             value={checkoutData.cvv}
-                            onChange={e => setCheckoutData({...checkoutData, cvv: e.target.value})}
+                            onChange={(e) =>
+                              setCheckoutData((prev) => ({ ...prev, cvv: e.target.value }))
+                            }
                           />
                         </div>
                       </div>
-                    </div>
+                    </>
                   ) : (
-                    <div className="pm-bank-fields">
-                      <div className="pm-form-section">
-                        <label className="pm-form-label">Bank Name*</label>
-                        <input 
-                          type="text" 
-                          className="pm-form-input" 
-                          placeholder="Enter your bank name"
+                    <>
+                      <div className="ps-form-group">
+                        <label htmlFor="checkout-bank">Bank name*</label>
+                        <input
+                          id="checkout-bank"
+                          name="bankName"
+                          type="text"
+                          placeholder="Enter bank name"
+                          required
                           value={checkoutData.bankName}
-                          onChange={e => setCheckoutData({...checkoutData, bankName: e.target.value})}
+                          onChange={(e) =>
+                            setCheckoutData((prev) => ({ ...prev, bankName: e.target.value }))
+                          }
                         />
                       </div>
-                      <div style={{display: 'flex', gap: 16}}>
-                        <div className="pm-form-section" style={{flex: 1}}>
-                          <label className="pm-form-label">Sort Code*</label>
-                          <input 
-                            type="text" 
-                            className="pm-form-input" 
+                      <div className="ps-form-row-2">
+                        <div className="ps-form-group">
+                          <label htmlFor="checkout-sort">Sort code*</label>
+                          <input
+                            id="checkout-sort"
+                            name="sortCode"
+                            type="text"
                             placeholder="XX-XX-XX"
+                            required
                             value={checkoutData.sortCode}
-                            onChange={e => setCheckoutData({...checkoutData, sortCode: e.target.value})}
+                            onChange={(e) =>
+                              setCheckoutData((prev) => ({ ...prev, sortCode: e.target.value }))
+                            }
                           />
                         </div>
-                        <div className="pm-form-section" style={{flex: 1}}>
-                          <label className="pm-form-label">Account Number*</label>
-                          <input 
-                            type="text" 
-                            className="pm-form-input" 
+                        <div className="ps-form-group">
+                          <label htmlFor="checkout-acct">Account number*</label>
+                          <input
+                            id="checkout-acct"
+                            name="accountNumber"
+                            type="text"
                             placeholder="XXXXXXXX"
+                            required
                             value={checkoutData.accountNumber}
-                            onChange={e => setCheckoutData({...checkoutData, accountNumber: e.target.value})}
+                            onChange={(e) =>
+                              setCheckoutData((prev) => ({
+                                ...prev,
+                                accountNumber: e.target.value,
+                              }))
+                            }
                           />
                         </div>
                       </div>
-                    </div>
+                    </>
                   )}
+                </>
+              )}
 
-                  <div className="pm-checkout-footer">
-                    <button className="pm-cancel-btn" onClick={() => setCheckoutStep('selection')}>Back</button>
-                    <button 
-                      className="pm-buy-btn" 
-                      onClick={handleBuy}
-                      disabled={isPurchasing}
-                    >
-                      {isPurchasing ? 'Processing...' : 'Complete Purchase'}
-                    </button>
+              <div className="ps-drawer-footer">
+                <button
+                  type="submit"
+                  className="ps-buy-primary-btn ps-buy-primary-btn--inline"
+                  disabled={isPurchasing}
+                >
+                  {isPurchasing ? 'Placing order...' : 'Place order'}
+                </button>
+                <button
+                  type="button"
+                  className="ps-details-btn"
+                  disabled={isPurchasing}
+                  onClick={() => setShowCheckoutDrawer(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          DRAWER 3: REQUEST A REFUND (preserves POST /api/tickets)
+         ============================================================ */}
+      {showRefundDrawer && (
+        <div
+          className="ps-drawer-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isSubmittingRefund) setShowRefundDrawer(false);
+          }}
+        >
+          <div className="ps-drawer" role="dialog" aria-label="Request a refund">
+            <div className="ps-drawer-header">
+              <h2>Request a refund</h2>
+              <button
+                type="button"
+                className="ps-drawer-close"
+                aria-label="Close"
+                onClick={() => !isSubmittingRefund && setShowRefundDrawer(false)}
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+
+            {refundSuccess ? (
+              <div className="ps-drawer-body">
+                <div className="ps-msgbar ps-msgbar--success">
+                  <span className="ps-msgbar-text">
+                    Your refund request has been submitted. The billing team will contact you
+                    shortly.
+                  </span>
+                </div>
+                <div className="ps-drawer-footer">
+                  <button
+                    type="button"
+                    className="ps-buy-primary-btn ps-buy-primary-btn--inline"
+                    onClick={() => {
+                      setShowRefundDrawer(false);
+                      setRefundSuccess(false);
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form className="ps-drawer-body" onSubmit={handleRefundSubmit}>
+                <p className="ps-drawer-intro">
+                  Enter your invoice and payout account details to log a billing refund ticket.
+                </p>
+
+                <div className="ps-form-group">
+                  <label htmlFor="refund-inv">Invoice number*</label>
+                  <input
+                    id="refund-inv"
+                    name="refundInvoice"
+                    type="text"
+                    required
+                    value={refundForm.invoiceNumber}
+                    onChange={(e) =>
+                      setRefundForm((prev) => ({ ...prev, invoiceNumber: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="ps-form-group">
+                  <label htmlFor="refund-name">Account name*</label>
+                  <input
+                    id="refund-name"
+                    name="refundAccountName"
+                    type="text"
+                    required
+                    value={refundForm.accountName}
+                    onChange={(e) =>
+                      setRefundForm((prev) => ({ ...prev, accountName: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="ps-form-row-2">
+                  <div className="ps-form-group">
+                    <label htmlFor="refund-sort">Sort code*</label>
+                    <input
+                      id="refund-sort"
+                      name="refundSortCode"
+                      type="text"
+                      required
+                      value={refundForm.shortCode}
+                      onChange={(e) =>
+                        setRefundForm((prev) => ({ ...prev, shortCode: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="ps-form-group">
+                    <label htmlFor="refund-acct">Account number*</label>
+                    <input
+                      id="refund-acct"
+                      name="refundAccountNumber"
+                      type="text"
+                      required
+                      value={refundForm.accountNumber}
+                      onChange={(e) =>
+                        setRefundForm((prev) => ({ ...prev, accountNumber: e.target.value }))
+                      }
+                    />
                   </div>
                 </div>
-              )}
+
+                <div className="ps-drawer-footer">
+                  <button
+                    type="submit"
+                    className="ps-buy-primary-btn ps-buy-primary-btn--inline"
+                    disabled={isSubmittingRefund}
+                  >
+                    {isSubmittingRefund ? 'Submitting...' : 'Submit request'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-details-btn"
+                    disabled={isSubmittingRefund}
+                    onClick={() => setShowRefundDrawer(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          MODAL: COMPARE PRODUCTS (up to 3)
+         ============================================================ */}
+      {showCompareModal && (
+        <div
+          className="ps-drawer-overlay ps-drawer-overlay--center"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowCompareModal(false);
+          }}
+        >
+          <div className="ps-compare-modal" role="dialog" aria-label="Compare products">
+            <div className="ps-drawer-header">
+              <h2>Compare products</h2>
+              <button
+                type="button"
+                className="ps-drawer-close"
+                aria-label="Close"
+                onClick={() => setShowCompareModal(false)}
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+            <div className="ps-compare-modal-body">
+              <div
+                className="ps-compare-cols"
+                style={{ gridTemplateColumns: `repeat(${comparedProducts.length}, minmax(0, 1fr))` }}
+              >
+                {comparedProducts.map((item) => (
+                  <div key={item.id} className="ps-compare-col">
+                    <div className="ps-compare-col-title">{item.title}</div>
+                    <div className="ps-compare-col-price">
+                      {item.priceText || 'Contact for pricing'}
+                    </div>
+                    <div className="ps-tile-tags">
+                      {(item.tags || []).map((tag) => (
+                        <span key={tag} className="ps-tag-pill">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="ps-compare-col-desc">{item.desc}</p>
+                    <button
+                      type="button"
+                      className="ps-buy-primary-btn ps-buy-primary-btn--inline"
+                      onClick={() => {
+                        setShowCompareModal(false);
+                        openProductDetails(item);
+                      }}
+                    >
+                      View details
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

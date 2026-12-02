@@ -1,186 +1,418 @@
+/* ==========================================================================
+   Microsoft 365 Admin Center — Cloned Live Top Navbar (#O365_NavHeader)
+   ========================================================================== */
+
 .ms-header {
   position: fixed;
-  top: 0; left: 0; right: 0;
-  height: var(--ms-header-height);
-  background: var(--ms-header-bg);
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  line-height: 48px;
+  background-color: #484644;
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0;
   z-index: 1000;
-  gap: 12px;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.header-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.header-logo-text {
+  white-space: nowrap;
+  font-family: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 400;
+}
+
+/* --------------------------------------------------------------------------
+   Left Region: App Launcher + Brand Title
+   -------------------------------------------------------------------------- */
+.o365-header-left {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 48px;
+}
+
+.o365-brand-link {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 48px;
+  padding: 0 12px 0 8px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.header-search {
-  flex: 1;
-  max-width: 480px;
-  margin: 0 auto;
+.o365-brand-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
 }
 
-.header-search-inner {
+/* --------------------------------------------------------------------------
+   Center Region: Search Box
+   -------------------------------------------------------------------------- */
+.o365-search-center {
+  flex: 1 1 auto;
+  min-width: 180px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.o365-search-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.header-search-inner svg {
-  position: absolute;
-  left: 10px;
-  color: var(--ms-gray-600);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.header-search-inner input {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #ffffff;
-  border-radius: 4px;
-  padding: 6px 44px 6px 34px;
-  color: var(--ms-gray-900);
-  font-size: 14px;
-  outline: none;
-  transition: var(--transition);
-}
-
-.header-search-inner input::placeholder {
-  color: rgba(255,255,255,0.5);
-}
-
-.header-search-inner input:focus {
-  background: rgba(255,255,255,0.15);
-  border-color: rgba(255,255,255,0.5);
-}
-
-.header-search-inner kbd {
-  position: absolute;
-  right: 8px;
-  font-size: 11px;
-  color: rgba(255,255,255,0.4);
-  font-family: var(--font-family);
-  background: rgba(255,255,255,0.08);
-  padding: 1px 5px;
-  border-radius: 3px;
-  border: 1px solid rgba(255,255,255,0.15);
-}
-
-.header-right {
+  max-width: 468px;
   display: flex;
   align-items: center;
-  gap: 0px;
+}
+
+.o365-search-box {
+  height: 32px;
+  width: 100%;
+  border-radius: 4px;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  border: 1px solid transparent;
+  transition: box-shadow 0.12s ease;
+}
+
+.o365-search-box.is-focused {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.o365-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #484644;
   flex-shrink: 0;
 }
 
-.header-org-name {
-  color: white;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 12px;
-}
-
-.header-icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255,255,255,0.85);
+.o365-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
   background: transparent;
-  border: none;
-  cursor: pointer;
-  position: relative;
-  transition: background 0.15s;
+  font-size: 14px;
+  line-height: 20px;
+  color: #242424;
+  font-family: inherit;
 }
 
-.header-icon-btn:hover {
-  background: rgba(255,255,255,0.12);
-  color: #ffffff;
+.o365-search-input::placeholder {
+  color: #605e5c;
+  opacity: 1;
 }
 
-.hamburger {
-  color: rgba(255,255,255,0.85);
-}
-
-.cloud-shell-btn {
-  margin-right: 4px;
-}
-
-.notif-badge {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: var(--ms-red);
-  color: white;
-  font-size: 10px;
-  font-weight: 700;
-  min-width: 14px;
-  height: 14px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 2px;
+.o365-search-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  font-size: 16px;
   line-height: 1;
-  border: 1.5px solid var(--ms-header-bg);
+  color: #605e5c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
-.header-avatar-btn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
+.o365-search-clear:hover {
+  background: #f3f2f1;
+  color: #242424;
+}
+
+.o365-search-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, 0.18), 0 1.2px 3.6px rgba(0, 0, 0, 0.12);
   padding: 4px;
-  border-radius: 50%;
+  z-index: 2100;
+  line-height: normal;
+}
+
+.o365-search-suggestion-item {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
-  transition: var(--transition);
+  justify-content: space-between;
+  font-size: 14px;
+  color: #242424;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
 }
 
-.header-avatar-btn:hover {
-  background: rgba(255,255,255,0.12);
+.o365-search-suggestion-item:hover {
+  background: #f3f2f1;
+}
+
+.o365-suggestion-label {
+  font-weight: 500;
+}
+
+.o365-suggestion-cat {
+  font-size: 12px;
+  color: #605e5c;
+}
+
+.o365-search-empty {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #605e5c;
+}
+
+/* --------------------------------------------------------------------------
+   Right Utility Region & Icon Buttons
+   -------------------------------------------------------------------------- */
+.o365-header-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 48px;
 }
 
 .header-icon-wrapper {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
 }
 
+.o365-nav-btn {
+  min-width: 48px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.1s ease;
+}
+
+.o365-nav-btn:hover {
+  background-color: #3b3a39;
+}
+
+.o365-nav-btn.is-open,
+.o365-nav-btn:active {
+  background-color: #252423;
+}
+
+/* Red Unread Notifications Badge ("1") */
+.o365-notif-badge {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background-color: #d13438;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Current Tenant Switcher Button ("Halal Food Foundation") */
+.o365-tenant-btn {
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background-color: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  max-width: 220px;
+  transition: background-color 0.1s ease;
+}
+
+.o365-tenant-btn:hover {
+  background-color: #3b3a39;
+}
+
+.o365-tenant-btn.is-open,
+.o365-tenant-btn:active {
+  background-color: #252423;
+}
+
+.o365-tenant-name {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Account Manager Avatar Circle ("MO") */
+.o365-avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #ffffff;
+  background-color: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   Dropdown Menus (Launcher, Notifications, Tenant, Settings, Account)
+   -------------------------------------------------------------------------- */
 .header-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: 48px;
   right: 0;
-  background: var(--ms-white);
-  border: 1px solid var(--ms-gray-300);
-  border-radius: 2px;
-  box-shadow: var(--shadow-lg);
+  background: #ffffff;
+  color: #242424;
+  border: 1px solid #e0e0e0;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, 0.18), 0 1.2px 3.6px rgba(0, 0, 0, 0.12);
   z-index: 2000;
   min-width: 300px;
+  line-height: normal;
+  white-space: normal;
   animation: dropdownFade 0.12s ease;
 }
 
 @keyframes dropdownFade {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* App Launcher Dropdown */
+.o365-launcher-dropdown {
+  left: 0;
+  right: auto;
+  width: 332px;
+  padding: 12px 16px 18px;
+}
+
+.o365-launcher-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #edebe9;
+}
+
+.o365-launcher-m365-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f6cbd;
+  text-decoration: none;
+}
+
+.o365-launcher-m365-link:hover {
+  text-decoration: underline;
+}
+
+.o365-launcher-header {
+  font-size: 14px;
+  font-weight: 600;
+  color: #242424;
+  margin-bottom: 10px;
+}
+
+.o365-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.o365-launcher-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: transparent;
+  border: 0;
+  color: #242424;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.o365-launcher-tile:hover {
+  background: #f3f2f1;
+}
+
+.o365-launcher-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.o365-launcher-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.o365-settings-dropdown {
+  min-width: 220px;
+}
+
+.o365-tenant-dropdown {
+  min-width: 280px;
+}
+
+.o365-tenant-card {
+  padding: 14px 16px;
+}
+
+.o365-tenant-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #242424;
+  margin-bottom: 2px;
+}
+
+.o365-tenant-card-domain {
+  font-size: 12px;
+  color: #605e5c;
 }
 
 .dropdown-header {
@@ -190,20 +422,15 @@
   padding: 12px 16px;
   font-weight: 600;
   font-size: 14px;
-  border-bottom: 1px solid var(--ms-gray-200);
+  color: #242424;
+  border-bottom: 1px solid #edebe9;
 }
 
 .dropdown-footer {
   padding: 10px 16px;
-  border-top: 1px solid var(--ms-gray-200);
+  border-top: 1px solid #edebe9;
   font-size: 13px;
   text-align: center;
-}
-
-.dropdown-divider {
-  border: none;
-  border-top: 1px solid var(--ms-gray-200);
-  margin: 4px 0;
 }
 
 .dropdown-item {
@@ -214,17 +441,13 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--ms-gray-900);
+  color: #242424;
   display: block;
   transition: background 0.1s;
 }
 
 .dropdown-item:hover {
-  background: var(--ms-gray-100);
-}
-
-.dropdown-item.sign-out {
-  color: var(--ms-red);
+  background: #f3f2f1;
 }
 
 /* Notifications */
@@ -232,46 +455,50 @@
   display: flex;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--ms-gray-100);
+  border-bottom: 1px solid #f3f2f1;
   cursor: pointer;
   transition: background 0.1s;
 }
 
-.notif-item:hover { background: var(--ms-gray-50); }
+.notif-item:hover {
+  background: #faf9f8;
+}
 
 .notif-dot {
-  width: 8px; height: 8px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  margin-top: 4px;
+  margin-top: 5px;
   flex-shrink: 0;
 }
-.notif-dot.info { background: var(--ms-blue); }
-.notif-dot.warning { background: var(--ms-yellow); }
+
+.notif-dot.info { background: #0f6cbd; }
+.notif-dot.warning { background: #d13438; }
 
 .notif-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--ms-gray-900);
+  color: #242424;
   margin-bottom: 2px;
 }
 
 .notif-body {
   font-size: 12px;
-  color: var(--ms-gray-600);
+  color: #605e5c;
   margin-bottom: 4px;
 }
 
 .notif-time {
   font-size: 11px;
-  color: var(--ms-gray-500);
+  color: #8a8886;
 }
 
-/* User dropdown high-fidelity */
+/* Account Manager Dropdown */
 .user-dropdown {
-  min-width: 380px;
-  border: 1px solid #c8c8c8;
-  box-shadow: 0 6.4px 14.4px 0 rgba(0,0,0,0.132), 0 1.2px 3.6px 0 rgba(0,0,0,0.108);
-  border-radius: 2px;
+  min-width: 360px;
+  border: 1px solid #e0e0e0;
+  box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, 0.18), 0 1.2px 3.6px rgba(0, 0, 0, 0.12);
+  border-radius: 0 0 4px 4px;
   overflow: hidden;
   padding: 0;
 }
@@ -280,40 +507,43 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0 8px 16px;
-  font-size: 14px;
+  padding: 0 0 0 16px;
+  font-size: 13px;
   color: #323130;
+  height: 44px;
 }
 
 .user-dropdown-signout {
-  padding: 8px 20px;
-  background: #f3f2f1;
+  padding: 0 20px;
+  background: transparent;
   border: none;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   color: #323130;
   height: 44px;
 }
 
 .user-dropdown-signout:hover {
-  background: #edebe9;
+  background: #f3f2f1;
+  text-decoration: underline;
 }
 
 .user-dropdown-body {
-  padding: 32px 16px 24px 20px;
+  padding: 18px 20px 22px 20px;
   display: flex;
-  gap: 24px;
+  gap: 20px;
+  align-items: center;
 }
 
 .user-profile-circle {
-  width: 90px;
-  height: 90px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
-  border: 1px solid #323130;
+  border: 1px solid #605e5c;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: 28px;
   color: #323130;
   font-weight: 400;
   flex-shrink: 0;
@@ -322,35 +552,36 @@
 .user-details-main {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .user-details-name {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  color: #323130;
+  color: #242424;
   margin-bottom: 2px;
 }
 
 .user-details-email {
-  font-size: 14px;
-  color: #323130;
-  margin-bottom: 12px;
+  font-size: 13px;
+  color: #383838;
+  margin-bottom: 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+  max-width: 220px;
 }
 
 .user-details-links {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .user-link-item {
-  color: #0078d4;
+  color: #0f6cbd;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -361,7 +592,7 @@
 .user-details-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .user-dots-btn {
@@ -370,14 +601,14 @@
   padding: 0;
   cursor: pointer;
   color: #323130;
-  font-size: 18px;
+  font-size: 16px;
   margin-left: auto;
 }
 
 .user-dropdown-footer {
   background: #f3f2f1;
   border-top: 1px solid #edebe9;
-  padding: 12px 16px;
+  padding: 10px 16px;
 }
 
 .user-footer-btn {
@@ -387,23 +618,33 @@
   width: 100%;
   background: none;
   border: none;
-  padding: 8px;
+  padding: 6px 8px;
   cursor: pointer;
-  color: #323130;
-  font-size: 14px;
+  color: #242424;
+  font-size: 13px;
 }
 
 .user-footer-btn:hover {
-  background: #edebe9;
+  background: #e6e6e6;
 }
 
 .footer-icon-circle {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1.5px solid #323130;
+  border: 1px solid #605e5c;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #323130;
+}
+
+@media (max-width: 820px) {
+  .o365-tenant-btn {
+    display: none;
+  }
+
+  .o365-search-center {
+    padding: 0 8px;
+  }
 }
