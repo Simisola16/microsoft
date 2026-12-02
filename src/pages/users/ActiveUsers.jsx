@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
+import AddUserModal from '../../components/AddUserModal';
+import { moveUsersToDeleted } from '../../utils/userStore';
 import './ActiveUsers.css';
 
 const COPILOT_ICON_URL =
@@ -363,21 +365,7 @@ export default function ActiveUsers() {
   const [toast, setToast] = useState('');
   const [copilotImgError, setCopilotImgError] = useState(false);
 
-  // Add user form state
-  const [newUserForm, setNewUserForm] = useState({
-    firstName: '',
-    lastName: '',
-    displayName: '',
-    alias: '',
-    domain: 'halalfoodauthority.com',
-    license: 'Microsoft 365 Business Standard',
-    password: '',
-    autoGeneratePassword: false,
-    requireChangePassword: true,
-  });
-  const [showNewUserPw, setShowNewUserPw] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(false);
-
   // Reset password form state
   const [autoGenPw, setAutoGenPw] = useState(true);
   const [customPw, setCustomPw] = useState('');
@@ -432,7 +420,6 @@ export default function ActiveUsers() {
       if (e.key === 'Escape') {
         setOpenMenu(null);
         setActiveUserId(null);
-        setAddUserOpen(false);
         setResetPwUser(null);
       }
     };
@@ -527,7 +514,8 @@ export default function ActiveUsers() {
       setToast('Select one or more users first to delete.');
       return;
     }
-    const count = idsToDelete.length;
+    const deletedObjs = usersData.filter((u) => idsToDelete.includes(u.id));
+    const count = deletedObjs.length || idsToDelete.length;
     const token = getAuthToken();
 
     try {
@@ -546,6 +534,9 @@ export default function ActiveUsers() {
         return;
       }
 
+      if (deletedObjs.length > 0) {
+        moveUsersToDeleted(deletedObjs);
+      }
       setUsersData((prev) => prev.filter((u) => !idsToDelete.includes(u.id)));
       setSelectedIds((prev) => prev.filter((id) => !idsToDelete.includes(id)));
       if (idsToDelete.includes(activeUserId)) {
@@ -629,76 +620,6 @@ export default function ActiveUsers() {
       }
     } catch (err) {
       console.error('Update license error:', err);
-    }
-  };
-
-  const handleCreateUser = async (e) => {
-    e.preventDefault();
-    const firstName = newUserForm.firstName.trim();
-    const lastName = newUserForm.lastName.trim();
-    const displayName =
-      newUserForm.displayName.trim() || `${firstName} ${lastName}`.trim();
-    const alias = newUserForm.alias.trim();
-    if (!displayName || !alias) return;
-
-    const finalPassword = newUserForm.autoGeneratePassword
-      ? generatePassword()
-      : newUserForm.password.trim();
-
-    if (!finalPassword) {
-      setToast('Please enter a password or enable automatic password generation.');
-      return;
-    }
-
-    const token = getAuthToken();
-    setSubmittingAction(true);
-
-    try {
-      const res = await fetch(`${API_URL}/api/users`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          displayName,
-          alias,
-          domain: newUserForm.domain,
-          productLicense: newUserForm.license,
-          password: finalPassword,
-          requireChangePassword: newUserForm.requireChangePassword,
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setToast(data.message || 'Failed to create user.');
-        return;
-      }
-
-      const created = enrichUser(data.user);
-      setUsersData((prev) => [created, ...prev]);
-      setAddUserOpen(false);
-      setNewUserForm({
-        firstName: '',
-        lastName: '',
-        displayName: '',
-        alias: '',
-        domain: 'halalfoodauthority.com',
-        license: 'Microsoft 365 Business Standard',
-        password: '',
-        autoGeneratePassword: false,
-        requireChangePassword: true,
-      });
-      setShowNewUserPw(false);
-      setToast(`${created.name} (${created.username}) was added. Password: ${finalPassword}`);
-    } catch (err) {
-      console.error('Create user error:', err);
-      setToast('Network error while creating user.');
-    } finally {
-      setSubmittingAction(false);
     }
   };
 
@@ -1856,184 +1777,21 @@ export default function ActiveUsers() {
         </div>
       )}
 
-      {/* Add a User Slide-Over Drawer */}
-      {addUserOpen && (
-        <div className="m365-au-drawer-backdrop" onClick={() => setAddUserOpen(false)}>
-          <aside
-            className="m365-au-drawer m365-au-drawer--narrow"
-            role="dialog"
-            aria-label="Add a user"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="m365-au-drawer-topbar">
-              <button
-                type="button"
-                className="m365-au-drawer-icon-btn"
-                aria-label="Close"
-                onClick={() => setAddUserOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="m365-au-drawer-body">
-              <h2 className="m365-au-drawer-name" style={{ marginBottom: 16 }}>
-                Add a user
-              </h2>
-              <form className="m365-au-form" onSubmit={handleCreateUser}>
-                <div className="m365-au-form-row2">
-                  <label className="m365-au-field">
-                    <span>First name</span>
-                    <input
-                      type="text"
-                      value={newUserForm.firstName}
-                      onChange={(e) =>
-                        setNewUserForm((f) => ({ ...f, firstName: e.target.value }))
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="m365-au-field">
-                    <span>Last name</span>
-                    <input
-                      type="text"
-                      value={newUserForm.lastName}
-                      onChange={(e) =>
-                        setNewUserForm((f) => ({ ...f, lastName: e.target.value }))
-                      }
-                      required
-                    />
-                  </label>
-                </div>
-                <label className="m365-au-field">
-                  <span>Display name</span>
-                  <input
-                    type="text"
-                    placeholder={`${newUserForm.firstName} ${newUserForm.lastName}`.trim() || 'Display name'}
-                    value={newUserForm.displayName}
-                    onChange={(e) =>
-                      setNewUserForm((f) => ({ ...f, displayName: e.target.value }))
-                    }
-                  />
-                </label>
-                <div className="m365-au-form-row2">
-                  <label className="m365-au-field">
-                    <span>Username</span>
-                    <input
-                      type="text"
-                      placeholder="username"
-                      value={newUserForm.alias}
-                      onChange={(e) => setNewUserForm((f) => ({ ...f, alias: e.target.value }))}
-                      required
-                    />
-                  </label>
-                  <label className="m365-au-field">
-                    <span>Domain</span>
-                    <select
-                      value={newUserForm.domain}
-                      onChange={(e) => setNewUserForm((f) => ({ ...f, domain: e.target.value }))}
-                    >
-                      <option value="halalfoodauthority.com">@halalfoodauthority.com</option>
-                      <option value="halalfood2021.onmicrosoft.com">
-                        @halalfood2021.onmicrosoft.com
-                      </option>
-                    </select>
-                  </label>
-                </div>
-                <label className="m365-au-field">
-                  <span>Product license</span>
-                  <select
-                    value={newUserForm.license}
-                    onChange={(e) => setNewUserForm((f) => ({ ...f, license: e.target.value }))}
-                  >
-                    {ALL_LICENSES.map((lic) => (
-                      <option key={lic} value={lic}>
-                        {lic}
-                      </option>
-                    ))}
-                    <option value="Unlicensed">Unlicensed</option>
-                  </select>
-                </label>
-                <label className="m365-au-license-row">
-                  <input
-                    type="checkbox"
-                    checked={newUserForm.autoGeneratePassword}
-                    onChange={(e) =>
-                      setNewUserForm((f) => ({
-                        ...f,
-                        autoGeneratePassword: e.target.checked,
-                      }))
-                    }
-                  />
-                  <span>Automatically create a password</span>
-                </label>
-                {!newUserForm.autoGeneratePassword && (
-                  <label className="m365-au-field">
-                    <span>Password</span>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <input
-                        type={showNewUserPw ? 'text' : 'password'}
-                        style={{ flex: 1 }}
-                        placeholder="Enter initial password"
-                        value={newUserForm.password}
-                        onChange={(e) =>
-                          setNewUserForm((f) => ({ ...f, password: e.target.value }))
-                        }
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="m365-au-btn-secondary"
-                        onClick={() => setShowNewUserPw((v) => !v)}
-                      >
-                        {showNewUserPw ? 'Hide' : 'Show'}
-                      </button>
-                      <button
-                        type="button"
-                        className="m365-au-btn-secondary"
-                        onClick={() => {
-                          setNewUserForm((f) => ({ ...f, password: generatePassword() }));
-                          setShowNewUserPw(true);
-                        }}
-                      >
-                        Generate
-                      </button>
-                    </div>
-                  </label>
-                )}
-                <label className="m365-au-license-row">
-                  <input
-                    type="checkbox"
-                    checked={newUserForm.requireChangePassword}
-                    onChange={(e) =>
-                      setNewUserForm((f) => ({
-                        ...f,
-                        requireChangePassword: e.target.checked,
-                      }))
-                    }
-                  />
-                  <span>Require this user to change their password when they first sign in</span>
-                </label>
-                <div className="m365-au-form-actions">
-                  <button
-                    type="submit"
-                    className="m365-au-btn-primary"
-                    disabled={submittingAction}
-                  >
-                    {submittingAction ? 'Adding...' : 'Finish adding'}
-                  </button>
-                  <button
-                    type="button"
-                    className="m365-au-btn-secondary"
-                    onClick={() => setAddUserOpen(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </aside>
-        </div>
-      )}
+      {/* Exact Microsoft 365 Add a user Slide-Over Wizard */}
+      <AddUserModal
+        isOpen={addUserOpen}
+        onClose={() => setAddUserOpen(false)}
+        onUserCreated={(u) => {
+          const created = enrichUser(u);
+          setUsersData((prev) => [
+            created,
+            ...prev.filter(
+              (x) => x.username.toLowerCase() !== created.username.toLowerCase()
+            ),
+          ]);
+          setToast(`${created.name} (${created.username}) was added to Active users.`);
+        }}
+      />
 
       {/* Reset Password Slide-Over Drawer */}
       {resetPwUser && (
@@ -2091,8 +1849,12 @@ export default function ActiveUsers() {
                   <span>Require this user to change their password when they first sign in</span>
                 </label>
                 <div className="m365-au-form-actions">
-                  <button type="submit" className="m365-au-btn-primary">
-                    Reset password
+                  <button
+                    type="submit"
+                    className="m365-au-btn-primary"
+                    disabled={submittingAction}
+                  >
+                    {submittingAction ? 'Resetting...' : 'Reset password'}
                   </button>
                   <button
                     type="button"
