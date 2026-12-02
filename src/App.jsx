@@ -8,6 +8,9 @@ import Contacts from './pages/users/Contacts';
 import GuestUsers from './pages/users/GuestUsers';
 import DeletedUsers from './pages/users/DeletedUsers';
 import ActiveGroups from './pages/groups/ActiveGroups';
+import GroupPolicies from './pages/groups/GroupPolicies';
+import DeletedGroups from './pages/groups/DeletedGroups';
+import SharedMailboxes from './pages/groups/SharedMailboxes';
 import CopilotOverview from './pages/copilot/CopilotOverview';
 import CopilotConnectors from './pages/copilot/CopilotConnectors';
 import CopilotPrompts from './pages/copilot/CopilotPrompts';
@@ -80,9 +83,9 @@ function AppContent() {
 
         {/* Groups */}
         <Route path="groups/active" element={<ActiveGroups />} />
-        <Route path="groups/deleted" element={<PlaceholderPage title="Deleted groups" subtitle="Restore recently deleted groups within 30 days" icon="🗑️" />} />
-        <Route path="groups/mailboxes" element={<PlaceholderPage title="Shared mailboxes" subtitle="Create and manage shared mailboxes for your team" icon="📬" />} />
-        <Route path="groups/policies" element={<PlaceholderPage title="Policies" subtitle="Configure naming and expiration policies for groups" icon="📜" />} />
+        <Route path="groups/deleted" element={<DeletedGroups />} />
+        <Route path="groups/mailboxes" element={<SharedMailboxes />} />
+        <Route path="groups/policies" element={<GroupPolicies />} />
 
         {/* Copilot */}
         <Route path="copilot/overview" element={<CopilotOverview />} />
