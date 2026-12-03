@@ -61,7 +61,7 @@ export default function BillingBills() {
       <div className="bills-account">
         <div className="bills-acc-title">Billing account view</div>
         <div className="bills-acc-details">
-          Invoices connected to <a href="#" className="bills-acc-link">Halal Food Foundation <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: '-2px' }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a> (Copilot Nonprofit Account)
+          Invoices connected to <a href="#" className="bills-acc-link">Halal Food Foundation <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: '-2px' }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
         </div>
         {/* <a href="#" className="bills-acc-link">Change billing account</a> */}
       </div>
