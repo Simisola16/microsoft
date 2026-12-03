@@ -1351,23 +1351,6 @@ export default function ActiveUsers() {
         )}
       </div>
 
-      {!isAdmin && (
-        <div
-          style={{
-            marginBottom: 12,
-            padding: '10px 14px',
-            background: '#fff4ce',
-            border: '1px solid #f0d37c',
-            borderRadius: 4,
-            fontSize: 13,
-            color: '#6b4700',
-          }}
-          role="note"
-        >
-          You are signed in without an administrator role (read-only access). Only administrators can add users, reset passwords, delete users, or manage licenses and roles.
-        </div>
-      )}
-
       {toast && (
         <div className="m365-au-toast" role="status">
           <span>{toast}</span>
