@@ -15,6 +15,20 @@ const ALL_LICENSES = [
   'Microsoft Power Automate Free',
 ];
 
+const NO_ADMIN_ROLE = 'User (no administrator access)';
+
+const ADMIN_ROLE_OPTIONS = [
+  { name: 'Global Administrator', desc: 'Full access to all administrative features in Microsoft 365.' },
+  { name: 'User Administrator', desc: 'Create and manage users, reset passwords, and manage groups.' },
+  { name: 'Exchange Administrator', desc: 'Manage Exchange Online mailboxes, mail flow, and settings.' },
+  { name: 'Teams Administrator', desc: 'Manage Microsoft Teams settings, policies, and meetings.' },
+  { name: 'SharePoint Administrator', desc: 'Manage SharePoint sites, storage, and sharing policies.' },
+  { name: 'Billing Administrator', desc: 'Make purchases, manage subscriptions, and view invoices.' },
+  { name: 'Helpdesk Administrator', desc: 'Reset passwords for non-admins and manage support tickets.' },
+  { name: 'Security Administrator', desc: 'Manage security settings, alerts, and threat protection.' },
+  { name: 'AI Administrator', desc: 'Manage AI and Copilot settings across the organization.' },
+];
+
 const LIVE_LICENSE_OVERRIDES = {
   'akbar@halalfood2021.onmicrosoft.com':
     'Microsoft 365 Business Premium , Microsoft 365 Business Standard , Microsoft 365 Business Basic , Microsoft Power Automate Free',
@@ -366,6 +380,27 @@ export default function ActiveUsers() {
   const [copilotImgError, setCopilotImgError] = useState(false);
 
   const [submittingAction, setSubmittingAction] = useState(false);
+
+  // Current user RBAC state
+  const [currentUserInfo, setCurrentUserInfo] = useState(() => {
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    return {
+      email: (auth?.email || '').trim().toLowerCase(),
+      isAdmin: Boolean(auth?.isAdmin ?? auth?.role === 'admin'),
+    };
+  });
+  const isAdmin = currentUserInfo.isAdmin;
+  const currentUserEmail = currentUserInfo.email;
+  const isCurrentUser = useCallback(
+    (u) => Boolean(currentUserEmail && (u?.username || '').trim().toLowerCase() === currentUserEmail),
+    [currentUserEmail]
+  );
+
+  // Manage roles drawer state
+  const [rolesUser, setRolesUser] = useState(null);
+  const [roleAccessMode, setRoleAccessMode] = useState('user'); // 'user' | 'admin'
+  const [selectedAdminRoles, setSelectedAdminRoles] = useState([]);
+
   // Reset password form state
   const [autoGenPw, setAutoGenPw] = useState(true);
   const [customPw, setCustomPw] = useState('');
@@ -400,6 +435,34 @@ export default function ActiveUsers() {
 
   useEffect(() => {
     let active = true;
+    const token = getAuthToken();
+    if (token) {
+      fetch(`${API_URL}/api/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((me) => {
+          if (!active || !me) return;
+          setCurrentUserInfo({
+            email: (me.email || '').trim().toLowerCase(),
+            isAdmin: Boolean(me.isAdmin),
+          });
+          const existing = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+          if (existing) {
+            localStorage.setItem(
+              'ms_admin_auth',
+              JSON.stringify({
+                ...existing,
+                displayName: me.name || existing.displayName,
+                role: me.role,
+                roles: me.roles,
+                isAdmin: Boolean(me.isAdmin),
+              })
+            );
+          }
+        })
+        .catch(() => {});
+    }
     fetchUsersList().then((merged) => {
       if (!active) return;
       setUsersData(merged);
@@ -408,7 +471,7 @@ export default function ActiveUsers() {
     return () => {
       active = false;
     };
-  }, [fetchUsersList]);
+  }, [fetchUsersList, getAuthToken]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -421,6 +484,7 @@ export default function ActiveUsers() {
         setOpenMenu(null);
         setActiveUserId(null);
         setResetPwUser(null);
+        setRolesUser(null);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -510,11 +574,19 @@ export default function ActiveUsers() {
   };
 
   const handleDeleteUsers = async (idsToDelete) => {
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can delete users.');
+      return;
+    }
     if (!idsToDelete.length) {
       setToast('Select one or more users first to delete.');
       return;
     }
     const deletedObjs = usersData.filter((u) => idsToDelete.includes(u.id));
+    if (deletedObjs.some((u) => isCurrentUser(u))) {
+      setToast('You cannot delete your own account.');
+      return;
+    }
     const count = deletedObjs.length || idsToDelete.length;
     const token = getAuthToken();
 
@@ -555,6 +627,10 @@ export default function ActiveUsers() {
   };
 
   const handleToggleUserBlock = async (user) => {
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can change sign-in status.');
+      return;
+    }
     const nextStatus = user.signInStatus === 'Blocked' ? 'Allowed' : 'Blocked';
     const token = getAuthToken();
 
@@ -588,6 +664,10 @@ export default function ActiveUsers() {
   };
 
   const handleToggleUserLicense = async (user, licenseName) => {
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can manage product licenses.');
+      return;
+    }
     const currentList =
       user.licenses === 'Unlicensed'
         ? []
@@ -623,8 +703,75 @@ export default function ActiveUsers() {
     }
   };
 
+  const openManageRoles = (user) => {
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can manage roles.');
+      return;
+    }
+    const existingAdminRoles = (user.roles || []).filter(
+      (r) => r && r.toLowerCase() !== NO_ADMIN_ROLE.toLowerCase()
+    );
+    setRolesUser(user);
+    setRoleAccessMode(existingAdminRoles.length > 0 ? 'admin' : 'user');
+    setSelectedAdminRoles(existingAdminRoles);
+  };
+
+  const handleToggleRoleOption = (roleName) => {
+    setSelectedAdminRoles((prev) =>
+      prev.includes(roleName) ? prev.filter((r) => r !== roleName) : [...prev, roleName]
+    );
+  };
+
+  const handleSaveRoles = async (e) => {
+    e.preventDefault();
+    if (!rolesUser || !isAdmin) return;
+    if (roleAccessMode === 'admin' && selectedAdminRoles.length === 0) {
+      setToast('Select at least one administrator role, or choose User (no administrator access).');
+      return;
+    }
+
+    const nextRoles = roleAccessMode === 'admin' ? selectedAdminRoles : [NO_ADMIN_ROLE];
+    const token = getAuthToken();
+    setSubmittingAction(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/users/${rolesUser.id}/roles`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ roles: nextRoles }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast(data.message || 'Failed to update roles.');
+        return;
+      }
+
+      const updatedRoles = data.user?.roles || nextRoles;
+      setUsersData((prev) =>
+        prev.map((u) =>
+          u.id === rolesUser.id ? { ...u, roles: updatedRoles, extraRolesCount: 0 } : u
+        )
+      );
+      setRolesUser(null);
+      setToast(`Roles updated for ${rolesUser.name}.`);
+    } catch (err) {
+      console.error('Update roles error:', err);
+      setToast('Network error updating user roles.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
   const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can reset passwords.');
+      return;
+    }
     const targets = resetPwUser?.id
       ? [resetPwUser]
       : selectedIds.map((id) => usersData.find((u) => u.id === id)).filter(Boolean);
@@ -753,7 +900,15 @@ export default function ActiveUsers() {
             type="button"
             className="m365-au-cmd-btn"
             role="menuitem"
-            onClick={() => setAddUserOpen(true)}
+            disabled={!isAdmin}
+            title={!isAdmin ? 'Administrator role required' : undefined}
+            onClick={() => {
+              if (!isAdmin) {
+                setToast('Access denied. Only administrators can add users.');
+                return;
+              }
+              setAddUserOpen(true);
+            }}
           >
             <span className="m365-au-cmd-icon">{Icons.addUser}</span>
             <span>Add a user</span>
@@ -860,6 +1015,8 @@ export default function ActiveUsers() {
                 type="button"
                 className="m365-au-cmd-btn"
                 role="menuitem"
+                disabled={!isAdmin}
+                title={!isAdmin ? 'Administrator role required' : undefined}
                 onClick={() => handleDeleteUsers(selectedIds)}
               >
                 <span className="m365-au-cmd-icon">{Icons.trash}</span>
@@ -870,7 +1027,13 @@ export default function ActiveUsers() {
                 type="button"
                 className="m365-au-cmd-btn"
                 role="menuitem"
+                disabled={!isAdmin}
+                title={!isAdmin ? 'Administrator role required' : undefined}
                 onClick={() => {
+                  if (!isAdmin) {
+                    setToast('Access denied. Only administrators can reset passwords.');
+                    return;
+                  }
                   const first = usersData.find((u) => u.id === selectedIds[0]);
                   setResetPwUser(first || { name: `${selectedIds.length} selected users`, username: '' });
                 }}
@@ -1188,6 +1351,23 @@ export default function ActiveUsers() {
         )}
       </div>
 
+      {!isAdmin && (
+        <div
+          style={{
+            marginBottom: 12,
+            padding: '10px 14px',
+            background: '#fff4ce',
+            border: '1px solid #f0d37c',
+            borderRadius: 4,
+            fontSize: 13,
+            color: '#6b4700',
+          }}
+          role="note"
+        >
+          You are signed in without an administrator role (read-only access). Only administrators can add users, reset passwords, delete users, or manage licenses and roles.
+        </div>
+      )}
+
       {toast && (
         <div className="m365-au-toast" role="status">
           <span>{toast}</span>
@@ -1341,10 +1521,15 @@ export default function ActiveUsers() {
                             <button
                               type="button"
                               className="m365-au-row-key-btn"
-                              title={`Reset password for ${user.name}`}
+                              disabled={!isAdmin}
+                              title={!isAdmin ? 'Administrator role required' : `Reset password for ${user.name}`}
                               aria-label={`Reset password for ${user.name}`}
                               onClick={(e) => {
                                 e.stopPropagation();
+                                if (!isAdmin) {
+                                  setToast('Access denied. Only administrators can reset passwords.');
+                                  return;
+                                }
                                 setResetPwUser(user);
                               }}
                             >
@@ -1388,9 +1573,19 @@ export default function ActiveUsers() {
                                     type="button"
                                     role="menuitem"
                                     className="m365-au-dropdown-item"
+                                    disabled={!isAdmin || isCurrentUser(user)}
+                                    title={
+                                      !isAdmin
+                                        ? 'Administrator role required'
+                                        : isCurrentUser(user)
+                                          ? 'You cannot delete your own account'
+                                          : undefined
+                                    }
                                     onClick={() => handleDeleteUsers([user.id])}
                                   >
-                                    <span>Delete user</span>
+                                    <span>
+                                      {isCurrentUser(user) ? 'Delete user (own account)' : 'Delete user'}
+                                    </span>
                                   </button>
                                   <button
                                     type="button"
@@ -1490,7 +1685,15 @@ export default function ActiveUsers() {
                   <button
                     type="button"
                     className="m365-au-drawer-action-btn"
-                    onClick={() => setResetPwUser(activeUser)}
+                    disabled={!isAdmin}
+                    title={!isAdmin ? 'Administrator role required' : undefined}
+                    onClick={() => {
+                      if (!isAdmin) {
+                        setToast('Access denied. Only administrators can reset passwords.');
+                        return;
+                      }
+                      setResetPwUser(activeUser);
+                    }}
                   >
                     {Icons.key}
                     <span>Reset password</span>
@@ -1498,6 +1701,8 @@ export default function ActiveUsers() {
                   <button
                     type="button"
                     className="m365-au-drawer-action-btn"
+                    disabled={!isAdmin}
+                    title={!isAdmin ? 'Administrator role required' : undefined}
                     onClick={() => handleToggleUserBlock(activeUser)}
                   >
                     {Icons.block}
@@ -1508,6 +1713,14 @@ export default function ActiveUsers() {
                   <button
                     type="button"
                     className="m365-au-drawer-action-btn"
+                    disabled={!isAdmin || isCurrentUser(activeUser)}
+                    title={
+                      !isAdmin
+                        ? 'Administrator role required'
+                        : isCurrentUser(activeUser)
+                          ? 'You cannot delete your own account'
+                          : undefined
+                    }
                     onClick={() => handleDeleteUsers([activeUser.id])}
                   >
                     {Icons.trash}
@@ -1632,7 +1845,7 @@ export default function ActiveUsers() {
                       <button
                         type="button"
                         className="m365-au-blue-link"
-                        onClick={() => navigate('/roles')}
+                        onClick={() => openManageRoles(activeUser)}
                       >
                         Manage roles
                       </button>
@@ -1733,6 +1946,7 @@ export default function ActiveUsers() {
                           <input
                             type="checkbox"
                             checked={assigned}
+                            disabled={!isAdmin}
                             onChange={() => handleToggleUserLicense(activeUser, lic)}
                           />
                           <span>{lic}</span>
@@ -1860,6 +2074,115 @@ export default function ActiveUsers() {
                     type="button"
                     className="m365-au-btn-secondary"
                     onClick={() => setResetPwUser(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Manage Roles Slide-Over Drawer */}
+      {rolesUser && (
+        <div className="m365-au-drawer-backdrop" onClick={() => setRolesUser(null)}>
+          <aside
+            className="m365-au-drawer m365-au-drawer--narrow"
+            role="dialog"
+            aria-label="Manage admin roles"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="m365-au-drawer-topbar">
+              <button
+                type="button"
+                className="m365-au-drawer-icon-btn"
+                aria-label="Close"
+                onClick={() => setRolesUser(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="m365-au-drawer-body">
+              <h2 className="m365-au-drawer-name" style={{ marginBottom: 6 }}>
+                Manage admin roles
+              </h2>
+              <p className="m365-au-info-val" style={{ marginBottom: 18 }}>
+                {rolesUser.name} ({rolesUser.username})
+              </p>
+
+              <form className="m365-au-form" onSubmit={handleSaveRoles}>
+                <label className="m365-au-license-row">
+                  <input
+                    type="radio"
+                    name="roleAccessMode"
+                    checked={roleAccessMode === 'user'}
+                    onChange={() => setRoleAccessMode('user')}
+                  />
+                  <span>{NO_ADMIN_ROLE}</span>
+                </label>
+
+                <label className="m365-au-license-row">
+                  <input
+                    type="radio"
+                    name="roleAccessMode"
+                    checked={roleAccessMode === 'admin'}
+                    onChange={() => setRoleAccessMode('admin')}
+                  />
+                  <span>Admin center access</span>
+                </label>
+
+                {roleAccessMode === 'admin' && (
+                  <div
+                    className="m365-au-license-checks"
+                    style={{
+                      marginLeft: 22,
+                      padding: '10px 12px',
+                      background: '#faf9f8',
+                      border: '1px solid #edebe9',
+                      borderRadius: 4,
+                    }}
+                  >
+                    {ADMIN_ROLE_OPTIONS.map((roleOpt) => {
+                      const checked = selectedAdminRoles.includes(roleOpt.name);
+                      return (
+                        <label
+                          key={roleOpt.name}
+                          className="m365-au-license-row"
+                          style={{ alignItems: 'flex-start' }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleRoleOption(roleOpt.name)}
+                            style={{ marginTop: 3 }}
+                          />
+                          <span>
+                            <strong style={{ display: 'block', fontSize: 13 }}>
+                              {roleOpt.name}
+                            </strong>
+                            <span style={{ fontSize: 12, color: '#605e5c' }}>
+                              {roleOpt.desc}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="m365-au-form-actions">
+                  <button
+                    type="submit"
+                    className="m365-au-btn-primary"
+                    disabled={submittingAction}
+                  >
+                    {submittingAction ? 'Saving...' : 'Save changes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="m365-au-btn-secondary"
+                    onClick={() => setRolesUser(null)}
                   >
                     Cancel
                   </button>

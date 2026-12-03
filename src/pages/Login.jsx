@@ -12,8 +12,13 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const VALID_EMAIL = 'lekan@halalfood2021.onmicrosoft.com';
-  const VALID_PASSWORD = 'Muhayad2008';
+  const getInitials = (name = '', fallbackEmail = '') => {
+    const source = (name || fallbackEmail.split('@')[0] || 'U').trim();
+    const parts = source.split(/[\s._-]+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  };
 
   const handleEmailNext = (e) => {
     e.preventDefault();
@@ -38,11 +43,16 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
+        const displayName = data.user.name || data.user.email.split('@')[0];
         localStorage.setItem('ms_admin_auth', JSON.stringify({
           token: data.token,
           email: data.user.email,
-          displayName: data.user.name,
-          initials: 'AD',
+          displayName,
+          initials: getInitials(displayName, data.user.email),
+          role: data.user.role || 'user',
+          roles: Array.isArray(data.user.roles) ? data.user.roles : [],
+          isAdmin: Boolean(data.user.isAdmin ?? data.user.role === 'admin'),
+          isSupportAdmin: Boolean(data.user.isSupportAdmin || data.user.role === 'support'),
           tenant: 'Halal Food Foundation',
           tenantId: 'halalfood2021.onmicrosoft.com',
         }));

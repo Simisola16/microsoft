@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
+import AdminTickets from '../support/AdminTickets';
 import './Administrator.css';
 
 const FILTER_TABS = [
@@ -98,6 +99,16 @@ function formatDetailRows(activity) {
 
 export default function Administrator() {
   const navigate = useNavigate();
+
+  // Support Administrator access verification state
+  const [authChecking, setAuthChecking] = useState(true);
+  const [isAuthorizedSupport, setIsAuthorizedSupport] = useState(false);
+  const [currentAccount, setCurrentAccount] = useState(() => {
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    return auth ? { email: auth.email || '', name: auth.displayName || auth.name || '' } : null;
+  });
+  const [activeSection, setActiveSection] = useState('activity'); // 'activity' | 'support'
+
   const [activities, setActivities] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -119,13 +130,56 @@ export default function Administrator() {
   const [sendingTest, setSendingTest] = useState(false);
   const [resendingId, setResendingId] = useState(null);
 
-  const getToken = () => {
+  const getToken = useCallback(() => {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     return auth?.token || '';
-  };
+  }, []);
 
   const showToast = (message, isError = false) => {
     setToast({ message, isError });
+  };
+
+  // Verify live session against /api/me so ONLY the authorized Support Administrator enters.
+  // Unauthenticated visitors go to /login; authenticated non-support users go to /dashboard.
+  useEffect(() => {
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      navigate('/login', { replace: true });
+      return undefined;
+    }
+
+    fetch(`${API_URL}/api/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => {
+        if (!active) return;
+        if (!me) {
+          navigate('/login', { replace: true });
+          return;
+        }
+        if (!me.isSupportAdmin) {
+          navigate('/dashboard', { replace: true });
+          return;
+        }
+        setCurrentAccount({ email: me.email, name: me.name });
+        setIsAuthorizedSupport(true);
+        setAuthChecking(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        navigate('/dashboard', { replace: true });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [getToken, navigate]);
+
+  const handleSignOut = () => {
+    localStorage.removeItem('ms_admin_auth');
+    navigate('/login', { replace: true });
   };
 
   const fetchData = useCallback(async (silent = false) => {
@@ -140,6 +194,15 @@ export default function Administrator() {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
+
+      if (actRes.status === 403) {
+        navigate('/dashboard', { replace: true });
+        return;
+      }
+      if (actRes.status === 401) {
+        navigate('/login', { replace: true });
+        return;
+      }
 
       if (actRes.ok) {
         const data = await actRes.json();
@@ -159,9 +222,10 @@ export default function Administrator() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [getToken, navigate]);
 
   useEffect(() => {
+    if (!isAuthorizedSupport) return undefined;
     const initialTimer = setTimeout(() => {
       fetchData(true).finally(() => setLoading(false));
     }, 0);
@@ -172,7 +236,7 @@ export default function Administrator() {
       clearTimeout(initialTimer);
       clearInterval(interval);
     };
-  }, [fetchData]);
+  }, [fetchData, isAuthorizedSupport]);
 
   useEffect(() => {
     if (!toast.message) return;
@@ -363,7 +427,84 @@ export default function Administrator() {
     showToast(`${label} copied to clipboard.`);
   };
 
+  if (authChecking || !isAuthorizedSupport) {
+    return (
+      <div className="adm-gate-page">
+        <div className="adm-gate-card" style={{ textAlign: 'center', padding: '40px 28px' }}>
+          <div style={{ fontSize: 14, color: '#605e5c' }}>
+            Loading administrator portal...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const supportInitials = (() => {
+    const src = (currentAccount?.name || currentAccount?.email || 'SA').trim();
+    const parts = src.split(/[\s._-]+/).filter(Boolean);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : src.slice(0, 2).toUpperCase();
+  })();
+
   return (
+    <div className="adm-shell">
+      <header className="adm-topbar">
+        <div className="adm-topbar-left">
+          <div className="adm-brand">
+            <span>Microsoft 365</span>
+            <span className="adm-brand-badge">Administrator</span>
+          </div>
+
+          <nav className="adm-nav-tabs" aria-label="Administrator sections">
+            <button
+              type="button"
+              className={`adm-nav-tab ${activeSection === 'activity' ? 'is-active' : ''}`}
+              onClick={() => setActiveSection('activity')}
+            >
+              <span>Activity &amp; Notifications</span>
+              {unreadCount > 0 && <span className="adm-tab-count">{unreadCount}</span>}
+            </button>
+            <button
+              type="button"
+              className={`adm-nav-tab ${activeSection === 'support' ? 'is-active' : ''}`}
+              onClick={() => setActiveSection('support')}
+            >
+              <span>Support Tickets</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="adm-topbar-right">
+          <div className="adm-user-chip">
+            <span className="adm-user-avatar">{supportInitials}</span>
+            <span>
+              <strong>{currentAccount?.name || 'Support Administrator'}</strong>
+              {currentAccount?.email ? ` (${currentAccount.email})` : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="adm-topbar-btn"
+            onClick={() => navigate('/dashboard')}
+          >
+            Admin Center
+          </button>
+          <button
+            type="button"
+            className="adm-topbar-btn"
+            onClick={handleSignOut}
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {activeSection === 'support' ? (
+        <div className="adm-support-embed">
+          <AdminTickets />
+        </div>
+      ) : (
     <div className="adm-page">
       <div className="adm-header">
         <div>
@@ -386,6 +527,13 @@ export default function Administrator() {
         </div>
 
         <div className="adm-header-actions">
+          <button
+            type="button"
+            className="adm-btn"
+            onClick={() => setActiveSection('support')}
+          >
+            Open Support Tickets
+          </button>
           <button
             type="button"
             className="adm-btn"
@@ -806,6 +954,8 @@ export default function Administrator() {
             </form>
           </div>
         </div>
+      )}
+    </div>
       )}
     </div>
   );

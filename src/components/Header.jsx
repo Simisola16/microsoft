@@ -93,18 +93,13 @@ const APP_LAUNCHER_APPS = [
   { name: 'Bookings', icon: '/icons/m365/bookings.svg', path: '/admin-centers/all' },
 ];
 
-const HEADER_PROFILE_OVERRIDES = {
-  'supportadmin@halalfood2021.onmicrosoft.com': {
-    name: 'Support Administrator',
-    email: 'supportadmin@halalfood2021.onmicrosoft.com',
-    initials: 'SA',
-  },
-  'ameer@halalfood2021.onmicrosoft.com': {
-    name: 'Ameer',
-    email: 'ameer@halalfood2021.onmicrosoft.com',
-    initials: 'AM',
-  },
-};
+function computeInitials(name = '', email = '') {
+  const source = String(name || email.split('@')[0] || 'U').trim();
+  const parts = source.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function Header({ user }) {
   const navigate = useNavigate();
@@ -115,12 +110,12 @@ export default function Header({ user }) {
   const [searchFocused, setSearchFocused] = useState(false);
   const [unreadCount, setUnreadCount] = useState(1);
 
-  const normalizedEmail = (user?.email || '').trim().toLowerCase();
-  const isSupportAdmin = normalizedEmail === 'supportadmin@halalfood2021.onmicrosoft.com';
-  const profileOverride = HEADER_PROFILE_OVERRIDES[normalizedEmail];
-  const accountName = profileOverride?.name || 'muhayad ola';
-  const accountEmail = profileOverride?.email || 'muhayad@halalfoodauthority.com';
-  const accountInitials = profileOverride?.initials || 'MO';
+  const isSupportAdmin = Boolean(user?.isSupportAdmin || user?.role === 'support');
+  const accountEmail = (user?.email || '').trim();
+  const accountName =
+    (user?.displayName || user?.name || '').trim() ||
+    (accountEmail ? accountEmail.split('@')[0] : 'User');
+  const accountInitials = computeInitials(accountName, accountEmail);
 
   const notifications = [
     {
@@ -596,6 +591,29 @@ export default function Header({ user }) {
 
               {isSupportAdmin && (
                 <div style={{ padding: '8px 24px', borderTop: '1px solid #edebe9', borderBottom: '1px solid #edebe9' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigate('/administrator');
+                      setOpenMenu(null);
+                    }}
+                    style={{
+                      color: '#0f6cbd',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '8px 0',
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    Administrator Portal
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
