@@ -113,10 +113,28 @@ export default function BillingBills() {
                 </td>
                 <td>{inv.date}</td>
                 <td>{inv.amount}</td>
-                <td style={{ color: inv.status === 'Deactivate' ? '#a4262c' : 'inherit', fontWeight: inv.status === 'Deactivate' ? '600' : '400' }}>
+                <td
+                  style={{
+                    color:
+                      inv.status === 'Deactivate'
+                        ? '#a4262c'
+                        : inv.status === 'Refund pending'
+                          ? '#d83b01'
+                          : 'inherit',
+                    fontWeight:
+                      inv.status === 'Deactivate' || inv.status === 'Refund pending' ? '600' : '400',
+                  }}
+                >
                   {inv.status}
                 </td>
-                <td>{inv.pay}</td>
+                <td
+                  style={{
+                    color: inv.pay === 'Refund pending' ? '#d83b01' : 'inherit',
+                    fontWeight: inv.pay === 'Refund pending' ? '600' : '400',
+                  }}
+                >
+                  {inv.pay}
+                </td>
                 <td>
                   <a
                     href={`${API_URL}/invoice/${inv.pdf}`}
@@ -132,21 +150,6 @@ export default function BillingBills() {
             ))}
           </tbody>
         </table>
-      </div>
-
-      {/* Floating Feedback Buttons */}
-      <div className="feedback-buttons" style={{ position: 'fixed', bottom: '24px', right: '0', display: 'flex', flexDirection: 'column', zIndex: 100 }}>
-        <button className="feedback-btn headset" title="Support" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#008272', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-          </svg>
-        </button>
-        <button className="feedback-btn message" title="Feedback" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#242424', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-        </button>
       </div>
     </div>
   );
