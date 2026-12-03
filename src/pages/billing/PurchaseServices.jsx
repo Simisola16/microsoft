@@ -450,6 +450,40 @@ export default function PurchaseServices() {
     }
   };
 
+  const [isChangingToNonprofit, setIsChangingToNonprofit] = useState(false);
+  const [nonprofitNotice, setNonprofitNotice] = useState('');
+
+  const handleChangeToNonprofit = async () => {
+    if (isChangingToNonprofit) return;
+    setIsChangingToNonprofit(true);
+    setNonprofitNotice('');
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    const token = auth?.token;
+
+    try {
+      if (token) {
+        await fetch(`${API_URL}/api/billing/request-nonprofit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ accountName: activeAccount.name }),
+        });
+      }
+    } catch (err) {
+      console.error('Change to Nonprofit request error:', err);
+    } finally {
+      setTimeout(() => {
+        setIsChangingToNonprofit(false);
+        const msg =
+          'Your request to change this billing account to Nonprofit has been submitted. It will take several hours to take effect.';
+        setNonprofitNotice(msg);
+        showToast(msg);
+      }, 1200);
+    }
+  };
+
   const handleAssignBillingRole = () => {
     setShowRoleBanner(false);
     showToast(`Billing account owner role assigned for ${activeAccount.name}.`);
@@ -722,28 +756,33 @@ export default function PurchaseServices() {
                   <span>{activeAccount.name}</span>
                   <ExternalLinkIcon />
                 </button>
-                <span> ({activeAccount.shortType})</span>
               </div>
               <div className="ps-billing-actions">
                 <button
                   type="button"
                   className="ps-inline-link"
-                  onClick={() => setShowBillingDrawer(true)}
+                  disabled={isChangingToNonprofit}
+                  onClick={handleChangeToNonprofit}
                 >
-                  Change billing account
-                </button>
-                <span className="ps-billing-dot" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className="ps-inline-link"
-                  onClick={() => {
-                    setRefundSuccess(false);
-                    setShowRefundDrawer(true);
-                  }}
-                >
-                  Request a refund
+                  {isChangingToNonprofit ? 'Changing to Non profit...' : 'Change to Non profit'}
                 </button>
               </div>
+              {nonprofitNotice && (
+                <div className="ps-msgbar ps-msgbar--info" role="status" style={{ marginTop: 10 }}>
+                  <span className="ps-msgbar-icon">
+                    <InfoCircleIcon />
+                  </span>
+                  <span className="ps-msgbar-text">{nonprofitNotice}</span>
+                  <button
+                    type="button"
+                    className="ps-msgbar-dismiss"
+                    aria-label="Dismiss"
+                    onClick={() => setNonprofitNotice('')}
+                  >
+                    <CloseIcon size={12} />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Stacked Dismissible Fluent MessageBars */}
@@ -1123,17 +1162,33 @@ export default function PurchaseServices() {
                   <span>{activeAccount.name}</span>
                   <ExternalLinkIcon />
                 </button>
-                <span> ({activeAccount.shortType})</span>
               </div>
               <div className="ps-billing-actions">
                 <button
                   type="button"
                   className="ps-inline-link"
-                  onClick={() => setShowBillingDrawer(true)}
+                  disabled={isChangingToNonprofit}
+                  onClick={handleChangeToNonprofit}
                 >
-                  Change billing account
+                  {isChangingToNonprofit ? 'Changing to Non profit...' : 'Change to Non profit'}
                 </button>
               </div>
+              {nonprofitNotice && (
+                <div className="ps-msgbar ps-msgbar--info" role="status" style={{ marginTop: 10 }}>
+                  <span className="ps-msgbar-icon">
+                    <InfoCircleIcon />
+                  </span>
+                  <span className="ps-msgbar-text">{nonprofitNotice}</span>
+                  <button
+                    type="button"
+                    className="ps-msgbar-dismiss"
+                    aria-label="Dismiss"
+                    onClick={() => setNonprofitNotice('')}
+                  >
+                    <CloseIcon size={12} />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Role Warning Bar */}
