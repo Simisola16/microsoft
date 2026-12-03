@@ -58,8 +58,11 @@ function ProtectedRoute({ children }) {
 
 function SupportAdminRoute({ children }) {
   const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
-  if (!auth || !(auth.isSupportAdmin || auth.role === 'support')) {
+  if (!auth) {
     return <Navigate to="/administrator" replace />;
+  }
+  if (!(auth.isSupportAdmin || auth.role === 'support')) {
+    return <Navigate to="/dashboard" replace />;
   }
   return children;
 }

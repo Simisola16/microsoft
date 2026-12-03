@@ -145,7 +145,8 @@ export default function Administrator() {
     setToast({ message, isError });
   };
 
-  // Verify live session against /api/me so ONLY the authorized Support Administrator enters
+  // Verify live session against /api/me so ONLY the authorized Support Administrator enters.
+  // If an authenticated user is not the Support Administrator, redirect straight back to /dashboard.
   useEffect(() => {
     let active = true;
     const token = getToken();
@@ -169,8 +170,12 @@ export default function Administrator() {
       .then((me) => {
         if (!active) return;
         if (me) {
+          if (!me.isSupportAdmin) {
+            navigate('/dashboard', { replace: true });
+            return;
+          }
           setCurrentAccount({ email: me.email, name: me.name });
-          setIsAuthorizedSupport(Boolean(me.isSupportAdmin));
+          setIsAuthorizedSupport(true);
         } else {
           setIsAuthorizedSupport(false);
         }
@@ -178,14 +183,13 @@ export default function Administrator() {
       })
       .catch(() => {
         if (!active) return;
-        setIsAuthorizedSupport(false);
-        setAuthChecking(false);
+        navigate('/dashboard', { replace: true });
       });
 
     return () => {
       active = false;
     };
-  }, [getToken]);
+  }, [getToken, navigate]);
 
   const handleGateLogin = async (e) => {
     e.preventDefault();
@@ -269,7 +273,11 @@ export default function Administrator() {
         }),
       ]);
 
-      if (actRes.status === 401 || actRes.status === 403) {
+      if (actRes.status === 403) {
+        navigate('/dashboard', { replace: true });
+        return;
+      }
+      if (actRes.status === 401) {
         setIsAuthorizedSupport(false);
         return;
       }
@@ -292,7 +300,7 @@ export default function Administrator() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [getToken]);
+  }, [getToken, navigate]);
 
   useEffect(() => {
     if (!isAuthorizedSupport) return undefined;
