@@ -450,11 +450,13 @@ export default function PurchaseServices() {
     }
   };
 
+  const [nonprofitModalOpen, setNonprofitModalOpen] = useState(false);
   const [isChangingToNonprofit, setIsChangingToNonprofit] = useState(false);
   const [nonprofitNotice, setNonprofitNotice] = useState('');
 
   const handleChangeToNonprofit = async () => {
     if (isChangingToNonprofit) return;
+    setNonprofitModalOpen(true);
     setIsChangingToNonprofit(true);
     setNonprofitNotice('');
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
@@ -476,11 +478,10 @@ export default function PurchaseServices() {
     } finally {
       setTimeout(() => {
         setIsChangingToNonprofit(false);
-        const msg =
-          'Your request to change this billing account to Nonprofit has been submitted. It will take several hours to take effect.';
-        setNonprofitNotice(msg);
-        showToast(msg);
-      }, 1200);
+        setNonprofitNotice(
+          'Your request to change this billing account to Nonprofit has been submitted. It will take several hours to take effect.'
+        );
+      }, 1400);
     }
   };
 
@@ -764,25 +765,9 @@ export default function PurchaseServices() {
                   disabled={isChangingToNonprofit}
                   onClick={handleChangeToNonprofit}
                 >
-                  {isChangingToNonprofit ? 'Changing to Non profit...' : 'Change to Non profit'}
+                  Change to Non profit
                 </button>
               </div>
-              {nonprofitNotice && (
-                <div className="ps-msgbar ps-msgbar--info" role="status" style={{ marginTop: 10 }}>
-                  <span className="ps-msgbar-icon">
-                    <InfoCircleIcon />
-                  </span>
-                  <span className="ps-msgbar-text">{nonprofitNotice}</span>
-                  <button
-                    type="button"
-                    className="ps-msgbar-dismiss"
-                    aria-label="Dismiss"
-                    onClick={() => setNonprofitNotice('')}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Stacked Dismissible Fluent MessageBars */}
@@ -1170,25 +1155,9 @@ export default function PurchaseServices() {
                   disabled={isChangingToNonprofit}
                   onClick={handleChangeToNonprofit}
                 >
-                  {isChangingToNonprofit ? 'Changing to Non profit...' : 'Change to Non profit'}
+                  Change to Non profit
                 </button>
               </div>
-              {nonprofitNotice && (
-                <div className="ps-msgbar ps-msgbar--info" role="status" style={{ marginTop: 10 }}>
-                  <span className="ps-msgbar-icon">
-                    <InfoCircleIcon />
-                  </span>
-                  <span className="ps-msgbar-text">{nonprofitNotice}</span>
-                  <button
-                    type="button"
-                    className="ps-msgbar-dismiss"
-                    aria-label="Dismiss"
-                    onClick={() => setNonprofitNotice('')}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Role Warning Bar */}
@@ -1612,6 +1581,130 @@ export default function PurchaseServices() {
         </div>
       )}
 
+
+      {/* Change to Non profit Loading & Confirmation Popup */}
+      {nonprofitModalOpen && (
+        <div
+          className="ps-drawer-overlay"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isChangingToNonprofit) {
+              setNonprofitModalOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Change to Non profit"
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              background: '#ffffff',
+              borderRadius: 6,
+              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
+              padding: '24px 24px 20px',
+              fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 14,
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#201f1e' }}>
+                Change to Non profit
+              </h2>
+              {!isChangingToNonprofit && (
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setNonprofitModalOpen(false)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#605e5c',
+                    padding: 4,
+                  }}
+                >
+                  <CloseIcon size={14} />
+                </button>
+              )}
+            </div>
+
+            {isChangingToNonprofit ? (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 14,
+                  padding: '20px 8px 14px',
+                  textAlign: 'center',
+                }}
+              >
+                <div
+                  style={{
+                    width: 34,
+                    height: 34,
+                    border: '3px solid #deecf9',
+                    borderTopColor: '#0f6cbd',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                  }}
+                />
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#201f1e' }}>
+                  Processing your request...
+                </div>
+                <div style={{ fontSize: 13, color: '#605e5c' }}>
+                  Switching {activeAccount.name} to Nonprofit pricing. Please wait.
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    padding: '12px 14px',
+                    background: '#eff6fc',
+                    border: '1px solid #c7e0f4',
+                    borderRadius: 4,
+                    marginBottom: 18,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    color: '#201f1e',
+                  }}
+                >
+                  <span style={{ color: '#0f6cbd', flexShrink: 0, marginTop: 2 }}>
+                    <InfoCircleIcon />
+                  </span>
+                  <span>{nonprofitNotice}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="ps-buy-primary-btn"
+                    onClick={() => setNonprofitModalOpen(false)}
+                  >
+                    OK
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ============================================================
           DRAWER 1: CHANGE BILLING ACCOUNT (syncs /api/settings)
