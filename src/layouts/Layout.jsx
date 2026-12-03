@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import LoadingScreen from '../components/LoadingScreen';
+import NoPermission from '../pages/NoPermission';
 
 export default function Layout({ loading }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -14,6 +15,11 @@ export default function Layout({ loading }) {
   if (!user) {
     navigate('/login');
     return null;
+  }
+
+  const isOnMicrosoftAccount = /onmicrosoft\.com$/i.test((user.email || '').trim());
+  if (isOnMicrosoftAccount) {
+    return <NoPermission email={user.email} />;
   }
 
   return (
