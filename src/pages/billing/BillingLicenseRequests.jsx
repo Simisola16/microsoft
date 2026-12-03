@@ -553,7 +553,7 @@ export default function BillingLicenseRequests() {
                   className="lr-primary-btn lr-primary-btn--lg"
                   onClick={handleOpenAssignDrawer}
                 >
-                  Buy and assign licenses
+                  Switch to Copilot
                 </button>
               </div>
             </section>
