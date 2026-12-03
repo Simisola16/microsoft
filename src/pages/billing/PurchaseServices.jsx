@@ -1557,34 +1557,6 @@ export default function PurchaseServices() {
         </div>
       )}
 
-      {/* Docked Bottom-Right Support & Feedback Pills (matching Dashboard & Active Users) */}
-      <div className="ps-dock-pills">
-        <button
-          type="button"
-          className="ps-dock-btn ps-dock-btn--help"
-          onClick={() => navigate('/support/contact')}
-        >
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M4 11V9.8a6 6 0 0 1 12 0V11" strokeLinecap="round" />
-            <rect x="2.5" y="10.5" width="3" height="5" rx="1.2" />
-            <rect x="14.5" y="10.5" width="3" height="5" rx="1.2" />
-            <path d="M16 15.5c0 1.4-1.3 2.2-3 2.2h-2" strokeLinecap="round" />
-          </svg>
-          <span>Help &amp; support</span>
-        </button>
-        <button
-          type="button"
-          className="ps-dock-btn ps-dock-btn--feedback"
-          title="Give Feedback"
-          aria-label="Give Feedback"
-          onClick={() => showToast('Thank you for your feedback on the Microsoft 365 Marketplace.')}
-        >
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="M3.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.7V15H3.5A1.5 1.5 0 0 1 2 13.5V6a1.5 1.5 0 0 1 1.5-1.5z" />
-          </svg>
-          <span>Give Feedback</span>
-        </button>
-      </div>
 
       {/* ============================================================
           DRAWER 1: CHANGE BILLING ACCOUNT (syncs /api/settings)

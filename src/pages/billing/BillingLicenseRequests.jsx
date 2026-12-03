@@ -1652,36 +1652,6 @@ export default function BillingLicenseRequests() {
         </div>
       )}
 
-      {/* Bottom-Right Compact Stacked Blue Support & Feedback Widget */}
-      <div className="lr-support-dock" aria-label="Help and feedback">
-        <button
-          type="button"
-          className="lr-dock-btn"
-          title="Help & support"
-          aria-label="Help & support"
-          onClick={() => navigate('/support/contact')}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
-            <rect x="2.5" y="12.5" width="3.5" height="6" rx="1.5" />
-            <rect x="18" y="12.5" width="3.5" height="6" rx="1.5" />
-            <path d="M19.5 18.5v.8a2.7 2.7 0 0 1-2.7 2.7H14" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="lr-dock-btn lr-dock-btn--feedback"
-          title="Give Feedback"
-          aria-label="Give Feedback"
-          onClick={() => showToast('Thank you for your feedback!')}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="9" cy="8.5" r="3" />
-            <path d="M3.5 19c0-2.8 2.4-4.8 5.5-4.8s5.5 2 5.5 4.8" />
-            <path d="M15 5.5h5.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2.5l-2 1.8v-1.8H15a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
-          </svg>
-        </button>
-      </div>
     </div>
   );
 }
