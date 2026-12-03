@@ -4,55 +4,30 @@ import API_URL from '../config';
 import './SupportFeedbackDock.css';
 
 function formatTime(date = new Date()) {
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function generateAssistantReply(text) {
-  const q = text.toLowerCase();
-  if (q.includes('password') || q.includes('reset')) {
-    return {
-      text: 'To reset a user password, go to Users → Active users, select the user, and click "Reset password" in the command bar or user drawer. Would you like to jump to Active users or open a service request?',
-      actions: [
-        { label: 'Go to Active users', route: '/users/active' },
-        { label: 'Create service request', tab: 'requests' },
-      ],
-    };
-  }
-  if (q.includes('delete') || q.includes('restore')) {
-    return {
-      text: 'Deleted users can be restored within 30 days from Users → Deleted users. Administrators can restore or permanently delete accounts from that page.',
-      actions: [
-        { label: 'Open Deleted users', route: '/users/deleted' },
-        { label: 'Create service request', tab: 'requests' },
-      ],
-    };
-  }
-  if (q.includes('license') || q.includes('billing') || q.includes('invoice')) {
-    return {
-      text: 'You can assign or remove product licenses under Users → Active users → Licenses and apps, or manage subscriptions and invoices under Billing.',
-      actions: [
-        { label: 'View Licenses', route: '/billing/licenses' },
-        { label: 'Create service request', tab: 'requests' },
-      ],
-    };
-  }
-  if (q.includes('role') || q.includes('admin') || q.includes('permission')) {
-    return {
-      text: 'Administrators can assign or revoke roles by opening a user in Active users and clicking "Manage roles".',
-      actions: [
-        { label: 'Go to Active users', route: '/users/active' },
-        { label: 'Create service request', tab: 'requests' },
-      ],
-    };
-  }
-  return {
-    text: 'I can help you troubleshoot Microsoft 365 issues or connect you with Microsoft Support. You can also create a new service request to track your issue with our support team.',
-    actions: [
-      { label: 'Create service request', tab: 'requests' },
-      { label: 'Open full Contact support', route: '/support/contact' },
-    ],
-  };
+function getInitialsFromName(name = '') {
+  const parts = String(name).trim().split(/[\s._-]+/).filter(Boolean);
+  if (parts.length === 0) return 'SA';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+const INITIAL_WELCOME_MESSAGES = [
+  {
+    id: 'welcome-1',
+    senderType: 'assistant',
+    senderName: 'Support Assistant',
+    text: "Welcome to Support Assistant! This experience is powered by Copilot Studio. The authoring capabilities in Microsoft 365 are processed by the Copilot Studio Service. I'm checking access for you. This might take a few seconds, please avoid refreshing the page.",
+  },
+  {
+    id: 'welcome-2',
+    senderType: 'assistant',
+    senderName: 'Support Assistant',
+    text: 'How can I help you today to get you the right help and support?',
+  },
+];
 
 const FEEDBACK_CATEGORIES = [
   { id: 'like', label: 'I like something' },
@@ -77,23 +52,12 @@ export default function SupportFeedbackDock({ user }) {
   const [assistantEnabled, setAssistantEnabled] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
-  // Support Assistant Chat state
+  // Support Assistant Chat state (live synced with backend)
   const [chatInput, setChatInput] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
   const [classicSearch, setClassicSearch] = useState('');
-  const [messages, setMessages] = useState(() => [
-    {
-      id: 'welcome-1',
-      sender: 'assistant',
-      time: formatTime(),
-      text: "Welcome to Support Assistant! This experience is powered by Copilot Studio. The authoring capabilities in Microsoft 365 are processed by the Copilot Studio Service. I'm checking access for you. This might take a few seconds, please avoid refreshing the page.",
-    },
-    {
-      id: 'welcome-2',
-      sender: 'assistant',
-      time: formatTime(),
-      text: 'How can I help you today to get you the right help and support?',
-    },
-  ]);
+  const [welcomeTime] = useState(() => formatTime());
+  const [dbMessages, setDbMessages] = useState([]);
 
   // Service Requests state
   const [tickets, setTickets] = useState([]);
@@ -157,11 +121,52 @@ export default function SupportFeedbackDock({ user }) {
     return () => clearTimeout(t);
   }, [openPanel, supportTab, fetchTickets]);
 
+  const fetchMyChat = useCallback(async () => {
+    try {
+      const token = getToken();
+      if (!token) return;
+      const res = await fetch(`${API_URL}/api/support-chat/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDbMessages(Array.isArray(data?.messages) ? data.messages : []);
+      }
+    } catch (err) {
+      console.error('Fetch support chat error:', err);
+    }
+  }, [getToken]);
+
+  useEffect(() => {
+    if (openPanel !== 'support' || supportTab !== 'assistant') return undefined;
+    const t = setTimeout(() => {
+      fetchMyChat();
+    }, 0);
+    const interval = setInterval(() => {
+      fetchMyChat();
+    }, 5000);
+    return () => {
+      clearTimeout(t);
+      clearInterval(interval);
+    };
+  }, [openPanel, supportTab, fetchMyChat]);
+
+  const allMessages = [
+    ...INITIAL_WELCOME_MESSAGES.map((m) => ({ ...m, time: welcomeTime })),
+    ...dbMessages.map((m, idx) => ({
+      id: m._id || `msg-${idx}`,
+      senderType: m.senderType,
+      senderName: m.senderName || (m.senderType === 'user' ? 'You' : 'Support Assistant'),
+      text: m.text,
+      time: m.createdAt ? formatTime(m.createdAt) : welcomeTime,
+    })),
+  ];
+
   useEffect(() => {
     if (openPanel === 'support' && supportTab === 'assistant') {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, openPanel, supportTab]);
+  }, [dbMessages.length, openPanel, supportTab]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -171,34 +176,38 @@ export default function SupportFeedbackDock({ user }) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleSendChat = (e) => {
+  const handleSendChat = async (e) => {
     e?.preventDefault();
     const trimmed = chatInput.trim();
-    if (!trimmed) return;
+    if (!trimmed || sendingChat) return;
 
-    const userMsg = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      time: formatTime(),
-      text: trimmed,
-    };
-    const reply = generateAssistantReply(trimmed);
-    const botMsg = {
-      id: `bot-${Date.now() + 1}`,
-      sender: 'assistant',
-      time: formatTime(),
-      text: reply.text,
-      actions: reply.actions,
-    };
-
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setSendingChat(true);
     setChatInput('');
+    try {
+      const token = getToken();
+      const res = await fetch(`${API_URL}/api/support-chat/message`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ text: trimmed }),
+      });
+      if (res.ok) {
+        const updatedChat = await res.json();
+        setDbMessages(Array.isArray(updatedChat?.messages) ? updatedChat.messages : []);
+      }
+    } catch (err) {
+      console.error('Send chat error:', err);
+    } finally {
+      setSendingChat(false);
+    }
   };
 
   const handleDownloadTranscript = () => {
-    const lines = messages.map(
+    const lines = allMessages.map(
       (m) =>
-        `[${m.time}] ${m.sender === 'assistant' ? 'Support Assistant' : user?.displayName || 'You'}: ${m.text}`
+        `[${m.time}] ${m.senderType === 'user' ? user?.displayName || 'You' : m.senderName}: ${m.text}`
     );
     const blob = new Blob([lines.join('\n\n')], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -419,43 +428,25 @@ export default function SupportFeedbackDock({ user }) {
                         Support Assistant will be with you in a moment
                       </div>
 
-                      {messages.map((m) => (
+                      {allMessages.map((m) => (
                         <div
                           key={m.id}
-                          className={`ms-sf-msg-row ${m.sender === 'user' ? 'is-user' : ''}`}
+                          className={`ms-sf-msg-row ${m.senderType === 'user' ? 'is-user' : ''}`}
                         >
                           <div className="ms-sf-avatar">
-                            {m.sender === 'assistant' ? 'SA' : (user?.initials || 'U')}
+                            {m.senderType === 'user'
+                              ? user?.initials || 'U'
+                              : m.senderType === 'assistant'
+                                ? 'SA'
+                                : getInitialsFromName(m.senderName)}
                           </div>
                           <div className="ms-sf-msg-col">
                             <div className="ms-sf-msg-meta">
-                              {m.sender === 'assistant'
-                                ? `Support Assistant - ${m.time}`
-                                : `You - ${m.time}`}
+                              {m.senderType === 'user'
+                                ? `You - ${m.time}`
+                                : `${m.senderName} - ${m.time}`}
                             </div>
                             <div className="ms-sf-bubble">{m.text}</div>
-                            {m.actions && m.actions.length > 0 && (
-                              <div className="ms-sf-quick-actions">
-                                {m.actions.map((act) => (
-                                  <button
-                                    key={act.label}
-                                    type="button"
-                                    className="ms-sf-quick-chip"
-                                    onClick={() => {
-                                      if (act.tab) {
-                                        setSupportTab(act.tab);
-                                        setShowNewTicketForm(true);
-                                      } else if (act.route) {
-                                        setOpenPanel(null);
-                                        navigate(act.route);
-                                      }
-                                    }}
-                                  >
-                                    {act.label}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
                           </div>
                         </div>
                       ))}
@@ -486,9 +477,9 @@ export default function SupportFeedbackDock({ user }) {
                         <button
                           type="submit"
                           className="ms-sf-send-btn"
-                          disabled={!chatInput.trim()}
+                          disabled={!chatInput.trim() || sendingChat}
                         >
-                          Send
+                          {sendingChat ? 'Sending...' : 'Send'}
                         </button>
                       </div>
 

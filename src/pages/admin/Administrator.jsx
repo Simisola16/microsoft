@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
 import AdminTickets from '../support/AdminTickets';
+import AdminSupportChat from './AdminSupportChat';
 import './Administrator.css';
 
 const FILTER_TABS = [
@@ -107,7 +108,8 @@ export default function Administrator() {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     return auth ? { email: auth.email || '', name: auth.displayName || auth.name || '' } : null;
   });
-  const [activeSection, setActiveSection] = useState('activity'); // 'activity' | 'support'
+  const [activeSection, setActiveSection] = useState('activity'); // 'activity' | 'chat' | 'support'
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   const [activities, setActivities] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -186,11 +188,14 @@ export default function Administrator() {
     if (!silent) setLoading(true);
     const token = getToken();
     try {
-      const [actRes, cfgRes] = await Promise.all([
+      const [actRes, cfgRes, chatRes] = await Promise.all([
         fetch(`${API_URL}/api/admin/activities`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
         fetch(`${API_URL}/api/admin/email-config`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch(`${API_URL}/api/admin/support-chats`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -215,6 +220,11 @@ export default function Administrator() {
       if (cfgRes.ok) {
         const cfg = await cfgRes.json();
         setMailConfig(cfg);
+      }
+
+      if (chatRes.ok) {
+        const chatData = await chatRes.json();
+        setUnreadChatCount(chatData.unreadTotal || 0);
       }
     } catch (err) {
       console.error('Administrator fetch error:', err);
@@ -467,6 +477,14 @@ export default function Administrator() {
             </button>
             <button
               type="button"
+              className={`adm-nav-tab ${activeSection === 'chat' ? 'is-active' : ''}`}
+              onClick={() => setActiveSection('chat')}
+            >
+              <span>Live Support Chat</span>
+              {unreadChatCount > 0 && <span className="adm-tab-count">{unreadChatCount}</span>}
+            </button>
+            <button
+              type="button"
               className={`adm-nav-tab ${activeSection === 'support' ? 'is-active' : ''}`}
               onClick={() => setActiveSection('support')}
             >
@@ -500,7 +518,11 @@ export default function Administrator() {
         </div>
       </header>
 
-      {activeSection === 'support' ? (
+      {activeSection === 'chat' ? (
+        <div className="adm-support-embed">
+          <AdminSupportChat onUnreadChange={setUnreadChatCount} />
+        </div>
+      ) : activeSection === 'support' ? (
         <div className="adm-support-embed">
           <AdminTickets />
         </div>
