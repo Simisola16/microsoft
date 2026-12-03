@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
 import './BillingBills.css';
 
 export default function BillingBills() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Invoices');
   const [myInvoices, setMyInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -133,7 +135,29 @@ export default function BillingBills() {
                     fontWeight: inv.pay === 'Refund pending' ? '600' : '400',
                   }}
                 >
-                  {inv.pay}
+                  <div>{inv.pay}</div>
+                  {inv.pay === 'Refund pending' && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/copilot/overview')}
+                      style={{
+                        marginTop: 6,
+                        padding: '4px 10px',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: '#ffffff',
+                        background: '#0f6cbd',
+                        border: 'none',
+                        borderRadius: 4,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      Switch to Copilot
+                    </button>
+                  )}
                 </td>
                 <td>
                   <a
