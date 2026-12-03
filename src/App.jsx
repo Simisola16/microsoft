@@ -56,6 +56,14 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function SupportAdminRoute({ children }) {
+  const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+  if (!auth || !(auth.isSupportAdmin || auth.role === 'support')) {
+    return <Navigate to="/administrator" replace />;
+  }
+  return children;
+}
+
 function AppContent() {
   const location = useLocation();
   const [loading, setLoading] = useState(false);
@@ -74,6 +82,7 @@ function AppContent() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/administrator" element={<Administrator />} />
 
       <Route path="/" element={
         <ProtectedRoute>
@@ -189,8 +198,14 @@ function AppContent() {
         <Route path="admin-centers/all" element={<PlaceholderPage title="All admin centers" subtitle="Directory of all Microsoft 365 admin centers" icon="🗂️" />} />
 
         {/* Admin only (Not in sidebar) */}
-        <Route path="admin/tickets" element={<AdminTickets />} />
-        <Route path="administrator" element={<Administrator />} />
+        <Route
+          path="admin/tickets"
+          element={
+            <SupportAdminRoute>
+              <AdminTickets />
+            </SupportAdminRoute>
+          }
+        />
 
         {/* Profile */}
         <Route path="profile" element={<PlaceholderPage title="My account" subtitle="Manage your account settings and preferences" icon="👤" />} />

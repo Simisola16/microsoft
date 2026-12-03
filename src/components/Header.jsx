@@ -110,9 +110,7 @@ export default function Header({ user }) {
   const [searchFocused, setSearchFocused] = useState(false);
   const [unreadCount, setUnreadCount] = useState(1);
 
-  const normalizedEmail = (user?.email || '').trim().toLowerCase();
-  const isSupportAdmin =
-    user?.role === 'support' || normalizedEmail === 'supportadmin@halalfood2021.onmicrosoft.com';
+  const isSupportAdmin = Boolean(user?.isSupportAdmin || user?.role === 'support');
   const accountEmail = (user?.email || '').trim();
   const accountName =
     (user?.displayName || user?.name || '').trim() ||
@@ -593,6 +591,29 @@ export default function Header({ user }) {
 
               {isSupportAdmin && (
                 <div style={{ padding: '8px 24px', borderTop: '1px solid #edebe9', borderBottom: '1px solid #edebe9' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigate('/administrator');
+                      setOpenMenu(null);
+                    }}
+                    style={{
+                      color: '#0f6cbd',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '8px 0',
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    Administrator Portal
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

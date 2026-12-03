@@ -52,6 +52,7 @@ export default function Login() {
           role: data.user.role || 'user',
           roles: Array.isArray(data.user.roles) ? data.user.roles : [],
           isAdmin: Boolean(data.user.isAdmin ?? data.user.role === 'admin'),
+          isSupportAdmin: Boolean(data.user.isSupportAdmin || data.user.role === 'support'),
           tenant: 'Halal Food Foundation',
           tenantId: 'halalfood2021.onmicrosoft.com',
         }));

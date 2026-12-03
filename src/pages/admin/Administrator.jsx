@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
+import AdminTickets from '../support/AdminTickets';
 import './Administrator.css';
 
 const FILTER_TABS = [
@@ -98,6 +99,22 @@ function formatDetailRows(activity) {
 
 export default function Administrator() {
   const navigate = useNavigate();
+
+  // Support Administrator access verification state
+  const [authChecking, setAuthChecking] = useState(true);
+  const [isAuthorizedSupport, setIsAuthorizedSupport] = useState(false);
+  const [currentAccount, setCurrentAccount] = useState(() => {
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    return auth ? { email: auth.email || '', name: auth.displayName || auth.name || '' } : null;
+  });
+  const [activeSection, setActiveSection] = useState('activity'); // 'activity' | 'support'
+
+  // Dedicated /administrator sign-in form state
+  const [gateEmail, setGateEmail] = useState('');
+  const [gatePassword, setGatePassword] = useState('');
+  const [gateError, setGateError] = useState('');
+  const [gateSubmitting, setGateSubmitting] = useState(false);
+
   const [activities, setActivities] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -119,13 +136,124 @@ export default function Administrator() {
   const [sendingTest, setSendingTest] = useState(false);
   const [resendingId, setResendingId] = useState(null);
 
-  const getToken = () => {
+  const getToken = useCallback(() => {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
     return auth?.token || '';
-  };
+  }, []);
 
   const showToast = (message, isError = false) => {
     setToast({ message, isError });
+  };
+
+  // Verify live session against /api/me so ONLY the authorized Support Administrator enters
+  useEffect(() => {
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      const t = setTimeout(() => {
+        if (active) {
+          setIsAuthorizedSupport(false);
+          setAuthChecking(false);
+        }
+      }, 0);
+      return () => {
+        active = false;
+        clearTimeout(t);
+      };
+    }
+
+    fetch(`${API_URL}/api/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => {
+        if (!active) return;
+        if (me) {
+          setCurrentAccount({ email: me.email, name: me.name });
+          setIsAuthorizedSupport(Boolean(me.isSupportAdmin));
+        } else {
+          setIsAuthorizedSupport(false);
+        }
+        setAuthChecking(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsAuthorizedSupport(false);
+        setAuthChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [getToken]);
+
+  const handleGateLogin = async (e) => {
+    e.preventDefault();
+    setGateError('');
+    setGateSubmitting(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: gateEmail.trim(), password: gatePassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setGateError(data.message || 'Invalid email or password.');
+        return;
+      }
+
+      if (!data.user?.isSupportAdmin) {
+        setGateError(
+          'Access denied. Only the authorized Support Administrator account can access /administrator.'
+        );
+        return;
+      }
+
+      const displayName = data.user.name || data.user.email.split('@')[0];
+      const parts = displayName.trim().split(/[\s._-]+/).filter(Boolean);
+      const initials =
+        parts.length >= 2
+          ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+          : (parts[0] || 'SA').slice(0, 2).toUpperCase();
+
+      localStorage.setItem(
+        'ms_admin_auth',
+        JSON.stringify({
+          token: data.token,
+          email: data.user.email,
+          displayName,
+          initials,
+          role: data.user.role,
+          roles: data.user.roles || [],
+          isAdmin: Boolean(data.user.isAdmin),
+          isSupportAdmin: true,
+          tenant: 'Halal Food Foundation',
+          tenantId: 'halalfood2021.onmicrosoft.com',
+        })
+      );
+
+      setCurrentAccount({ email: data.user.email, name: displayName });
+      setIsAuthorizedSupport(true);
+      setGatePassword('');
+    } catch {
+      setGateError('Network error while signing in. Please check your connection.');
+    } finally {
+      setGateSubmitting(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    localStorage.removeItem('ms_admin_auth');
+    setIsAuthorizedSupport(false);
+    setCurrentAccount(null);
+    setActivities([]);
+    setUnreadCount(0);
+    setGateEmail('');
+    setGatePassword('');
+    setGateError('');
   };
 
   const fetchData = useCallback(async (silent = false) => {
@@ -140,6 +268,11 @@ export default function Administrator() {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
+
+      if (actRes.status === 401 || actRes.status === 403) {
+        setIsAuthorizedSupport(false);
+        return;
+      }
 
       if (actRes.ok) {
         const data = await actRes.json();
@@ -159,9 +292,10 @@ export default function Administrator() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [getToken]);
 
   useEffect(() => {
+    if (!isAuthorizedSupport) return undefined;
     const initialTimer = setTimeout(() => {
       fetchData(true).finally(() => setLoading(false));
     }, 0);
@@ -172,7 +306,7 @@ export default function Administrator() {
       clearTimeout(initialTimer);
       clearInterval(interval);
     };
-  }, [fetchData]);
+  }, [fetchData, isAuthorizedSupport]);
 
   useEffect(() => {
     if (!toast.message) return;
@@ -363,7 +497,168 @@ export default function Administrator() {
     showToast(`${label} copied to clipboard.`);
   };
 
+  if (authChecking) {
+    return (
+      <div className="adm-gate-page">
+        <div className="adm-gate-card" style={{ textAlign: 'center', padding: '40px 28px' }}>
+          <div style={{ fontSize: 14, color: '#605e5c' }}>
+            Verifying administrator portal access...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthorizedSupport) {
+    return (
+      <div className="adm-gate-page">
+        <div className="adm-gate-card">
+          <div className="adm-gate-logo">
+            <span className="adm-gate-shield" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </span>
+            <div>
+              <div style={{ fontSize: 12, color: '#605e5c', fontWeight: 600 }}>
+                Microsoft 365 Admin Center
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#201f1e' }}>
+                Administrator Portal
+              </div>
+            </div>
+          </div>
+
+          <h1 className="adm-gate-title">Authorized sign-in required</h1>
+          <p className="adm-gate-subtitle">
+            Sign in with the designated Support Administrator account to view system activity logs, credentials, Resend email alerts, and support tickets.
+          </p>
+
+          {currentAccount?.email && (
+            <div className="adm-gate-notice">
+              Currently signed in as <strong>{currentAccount.email}</strong>, which does not have permission to access <code>/administrator</code>. Sign in with the authorized Support Administrator account below.
+            </div>
+          )}
+
+          {gateError && <div className="adm-gate-error">{gateError}</div>}
+
+          <form className="adm-gate-form" onSubmit={handleGateLogin}>
+            <label className="adm-field">
+              <span>Administrator Email</span>
+              <input
+                type="email"
+                placeholder="Enter authorized administrator email"
+                value={gateEmail}
+                onChange={(e) => setGateEmail(e.target.value)}
+                required
+                autoFocus
+                autoComplete="username"
+              />
+            </label>
+
+            <label className="adm-field">
+              <span>Password</span>
+              <input
+                type="password"
+                placeholder="Enter password"
+                value={gatePassword}
+                onChange={(e) => setGatePassword(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+            </label>
+
+            <button
+              type="submit"
+              className="adm-btn adm-btn-primary"
+              style={{ justifyContent: 'center', padding: '10px 16px' }}
+              disabled={gateSubmitting}
+            >
+              {gateSubmitting ? 'Signing in...' : 'Sign in to Administrator Portal'}
+            </button>
+          </form>
+
+          <div className="adm-gate-footer">
+            <span>Restricted portal</span>
+            <button
+              type="button"
+              className="adm-gate-link"
+              onClick={() => navigate('/dashboard')}
+            >
+              Return to Admin Center
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const supportInitials = (() => {
+    const src = (currentAccount?.name || currentAccount?.email || 'SA').trim();
+    const parts = src.split(/[\s._-]+/).filter(Boolean);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : src.slice(0, 2).toUpperCase();
+  })();
+
   return (
+    <div className="adm-shell">
+      <header className="adm-topbar">
+        <div className="adm-topbar-left">
+          <div className="adm-brand">
+            <span>Microsoft 365</span>
+            <span className="adm-brand-badge">Administrator</span>
+          </div>
+
+          <nav className="adm-nav-tabs" aria-label="Administrator sections">
+            <button
+              type="button"
+              className={`adm-nav-tab ${activeSection === 'activity' ? 'is-active' : ''}`}
+              onClick={() => setActiveSection('activity')}
+            >
+              <span>Activity &amp; Notifications</span>
+              {unreadCount > 0 && <span className="adm-tab-count">{unreadCount}</span>}
+            </button>
+            <button
+              type="button"
+              className={`adm-nav-tab ${activeSection === 'support' ? 'is-active' : ''}`}
+              onClick={() => setActiveSection('support')}
+            >
+              <span>Support Tickets</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="adm-topbar-right">
+          <div className="adm-user-chip">
+            <span className="adm-user-avatar">{supportInitials}</span>
+            <span>
+              <strong>{currentAccount?.name || 'Support Administrator'}</strong>
+              {currentAccount?.email ? ` (${currentAccount.email})` : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="adm-topbar-btn"
+            onClick={() => navigate('/dashboard')}
+          >
+            Admin Center
+          </button>
+          <button
+            type="button"
+            className="adm-topbar-btn"
+            onClick={handleSignOut}
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {activeSection === 'support' ? (
+        <div className="adm-support-embed">
+          <AdminTickets />
+        </div>
+      ) : (
     <div className="adm-page">
       <div className="adm-header">
         <div>
@@ -386,6 +681,13 @@ export default function Administrator() {
         </div>
 
         <div className="adm-header-actions">
+          <button
+            type="button"
+            className="adm-btn"
+            onClick={() => setActiveSection('support')}
+          >
+            Open Support Tickets
+          </button>
           <button
             type="button"
             className="adm-btn"
@@ -806,6 +1108,8 @@ export default function Administrator() {
             </form>
           </div>
         </div>
+      )}
+    </div>
       )}
     </div>
   );

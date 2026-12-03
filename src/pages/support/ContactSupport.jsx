@@ -36,7 +36,7 @@ export default function ContactSupport() {
       }
 
       // Filter by user email if not support admin
-      if (userEmail !== 'supportadmin@halalfood2021.onmicrosoft.com') {
+      if (!(auth?.isSupportAdmin || auth?.role === 'support')) {
         // Ensure data is an array before filtering
         const ticketArray = Array.isArray(data) ? data : [];
         setTickets(ticketArray.filter(t => t.email === userEmail || t.email === 'lekan@halalfood2021.onmicrosoft.com'));
