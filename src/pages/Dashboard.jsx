@@ -158,6 +158,15 @@ export default function Dashboard() {
   const [hiddenCards, setHiddenCards] = useState(DEFAULT_HIDDEN_CARDS);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [addUserOpen, setAddUserOpen] = useState(false);
+  const currentAuth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+  const isAdmin = Boolean(currentAuth?.isAdmin ?? currentAuth?.role === 'admin');
+  const handleOpenAddUser = () => {
+    if (!isAdmin) {
+      window.alert('Access denied. Administrator role is required to add users.');
+      return;
+    }
+    setAddUserOpen(true);
+  };
   const [hoveredAppsSeries, setHoveredAppsSeries] = useState(null);
   const [hoveredSecSeries, setHoveredSecSeries] = useState(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
@@ -352,7 +361,9 @@ export default function Dashboard() {
           <button
             type="button"
             className="m365-cmd-btn"
-            onClick={() => setAddUserOpen(true)}
+            disabled={!isAdmin}
+            title={!isAdmin ? 'Administrator role required' : undefined}
+            onClick={handleOpenAddUser}
           >
             <svg className="m365-cmd-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
               <circle cx="8" cy="6.2" r="3" />
@@ -589,7 +600,9 @@ export default function Dashboard() {
                   <button
                     type="button"
                     className="m365-btn-secondary"
-                    onClick={() => setAddUserOpen(true)}
+                    disabled={!isAdmin}
+                    title={!isAdmin ? 'Administrator role required' : undefined}
+                    onClick={handleOpenAddUser}
                   >
                     Add user
                   </button>

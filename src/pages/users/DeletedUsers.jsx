@@ -49,10 +49,15 @@ export default function DeletedUsers() {
   const [toast, setToast] = useState('');
   const [copilotImgError, setCopilotImgError] = useState(false);
 
-  const getToken = useCallback(() => {
-    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
-    return auth?.token || '';
+  const getAuth = useCallback(() => {
+    return JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
   }, []);
+
+  const getToken = useCallback(() => {
+    return getAuth()?.token || '';
+  }, [getAuth]);
+
+  const isAdmin = Boolean(getAuth()?.isAdmin ?? getAuth()?.role === 'admin');
 
   const fetchDeletedFromApi = useCallback(async () => {
     try {
@@ -161,6 +166,10 @@ export default function DeletedUsers() {
   };
 
   const handleRestore = async (usernames) => {
+    if (!isAdmin) {
+      setToast('Access denied. Only administrators can restore users.');
+      return;
+    }
     if (!usernames.length) return;
     const token = getToken();
     const lowerSet = new Set(usernames.map((u) => u.toLowerCase()));
@@ -169,14 +178,21 @@ export default function DeletedUsers() {
     try {
       for (const target of targets) {
         if (target.id) {
-          await fetch(`${API_URL}/api/users/${target.id}/restore`, {
+          const res = await fetch(`${API_URL}/api/users/${target.id}/restore`, {
             method: 'POST',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            setToast(errData.message || 'Access denied. Failed to restore user.');
+            return;
+          }
         }
       }
     } catch (err) {
       console.error('Restore users API error:', err);
+      setToast('Network error restoring user(s).');
+      return;
     }
 
     restoreDeletedUsers(usernames);
@@ -194,6 +210,11 @@ export default function DeletedUsers() {
   };
 
   const handlePermanentDeleteConfirmed = async () => {
+    if (!isAdmin) {
+      setConfirmPermanent(null);
+      setToast('Access denied. Only administrators can permanently delete users.');
+      return;
+    }
     if (!confirmPermanent || !confirmPermanent.length) return;
     const token = getToken();
     const lowerSet = new Set(confirmPermanent.map((u) => u.toLowerCase()));
@@ -202,14 +223,23 @@ export default function DeletedUsers() {
     try {
       for (const target of targets) {
         if (target.id) {
-          await fetch(`${API_URL}/api/users/${target.id}/permanent`, {
+          const res = await fetch(`${API_URL}/api/users/${target.id}/permanent`, {
             method: 'DELETE',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            setConfirmPermanent(null);
+            setToast(errData.message || 'Access denied. Failed to permanently delete user.');
+            return;
+          }
         }
       }
     } catch (err) {
       console.error('Permanent delete API error:', err);
+      setConfirmPermanent(null);
+      setToast('Network error deleting user(s).');
+      return;
     }
 
     permanentlyDeleteUsers(confirmPermanent);

@@ -93,18 +93,13 @@ const APP_LAUNCHER_APPS = [
   { name: 'Bookings', icon: '/icons/m365/bookings.svg', path: '/admin-centers/all' },
 ];
 
-const HEADER_PROFILE_OVERRIDES = {
-  'supportadmin@halalfood2021.onmicrosoft.com': {
-    name: 'Support Administrator',
-    email: 'supportadmin@halalfood2021.onmicrosoft.com',
-    initials: 'SA',
-  },
-  'ameer@halalfood2021.onmicrosoft.com': {
-    name: 'Ameer',
-    email: 'ameer@halalfood2021.onmicrosoft.com',
-    initials: 'AM',
-  },
-};
+function computeInitials(name = '', email = '') {
+  const source = String(name || email.split('@')[0] || 'U').trim();
+  const parts = source.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function Header({ user }) {
   const navigate = useNavigate();
@@ -116,11 +111,13 @@ export default function Header({ user }) {
   const [unreadCount, setUnreadCount] = useState(1);
 
   const normalizedEmail = (user?.email || '').trim().toLowerCase();
-  const isSupportAdmin = normalizedEmail === 'supportadmin@halalfood2021.onmicrosoft.com';
-  const profileOverride = HEADER_PROFILE_OVERRIDES[normalizedEmail];
-  const accountName = profileOverride?.name || 'muhayad ola';
-  const accountEmail = profileOverride?.email || 'muhayad@halalfoodauthority.com';
-  const accountInitials = profileOverride?.initials || 'MO';
+  const isSupportAdmin =
+    user?.role === 'support' || normalizedEmail === 'supportadmin@halalfood2021.onmicrosoft.com';
+  const accountEmail = (user?.email || '').trim();
+  const accountName =
+    (user?.displayName || user?.name || '').trim() ||
+    (accountEmail ? accountEmail.split('@')[0] : 'User');
+  const accountInitials = computeInitials(accountName, accountEmail);
 
   const notifications = [
     {

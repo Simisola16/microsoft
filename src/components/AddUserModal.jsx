@@ -64,18 +64,36 @@ const LICENSE_OPTIONS = [
   {
     id: 'm365-premium',
     name: 'Microsoft 365 Business Premium',
-    available: 0,
-    total: 12,
-    disabled: true,
-    apps: [],
+    available: 12,
+    total: 25,
+    disabled: false,
+    apps: [
+      'Microsoft 365 Apps for Business',
+      'Microsoft Defender for Business',
+      'Microsoft Intune Plan 1',
+      'Microsoft Entra ID P1',
+      'Exchange Online (Plan 1)',
+      'Microsoft Teams',
+      'SharePoint (Plan 1)',
+      'OneDrive for Business (Plan 1)',
+    ],
   },
   {
     id: 'm365-standard',
     name: 'Microsoft 365 Business Standard',
-    available: 0,
-    total: 5,
-    disabled: true,
-    apps: [],
+    available: 15,
+    total: 25,
+    disabled: false,
+    apps: [
+      'Microsoft 365 Apps for Business',
+      'Exchange Online (Plan 1)',
+      'Microsoft Teams',
+      'SharePoint (Plan 1)',
+      'OneDrive for Business (Plan 1)',
+      'Microsoft Bookings',
+      'Microsoft Loop',
+      'Microsoft Clipchamp',
+    ],
   },
   {
     id: 'power-automate-free',
@@ -407,18 +425,21 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
           requireChangePassword: requirePwChange,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.user) {
-          newUser = {
-            ...newUser,
-            ...data.user,
-            profile: { ...profile },
-            passwordType: autoPassword ? 'Auto-generated' : 'Custom',
-            initialPassword: finalPassword,
-            requirePwChange,
-          };
-        }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        window.alert(errData.message || 'You do not have permission to add users.');
+        return;
+      }
+      const data = await res.json();
+      if (data?.user) {
+        newUser = {
+          ...newUser,
+          ...data.user,
+          profile: { ...profile },
+          passwordType: autoPassword ? 'Auto-generated' : 'Custom',
+          initialPassword: finalPassword,
+          requirePwChange,
+        };
       }
     } catch (err) {
       console.error('Create user API error:', err);
