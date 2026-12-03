@@ -59,7 +59,7 @@ function ProtectedRoute({ children }) {
 function SupportAdminRoute({ children }) {
   const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
   if (!auth) {
-    return <Navigate to="/administrator" replace />;
+    return <Navigate to="/login" replace />;
   }
   if (!(auth.isSupportAdmin || auth.role === 'support')) {
     return <Navigate to="/dashboard" replace />;
@@ -85,7 +85,14 @@ function AppContent() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/administrator" element={<Administrator />} />
+      <Route
+        path="/administrator"
+        element={
+          <SupportAdminRoute>
+            <Administrator />
+          </SupportAdminRoute>
+        }
+      />
 
       <Route path="/" element={
         <ProtectedRoute>
