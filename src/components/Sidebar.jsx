@@ -475,10 +475,6 @@ export default function Sidebar({ collapsed, onToggle }) {
     : ADMIN_CENTER_ITEMS.filter((item) => pinnedIds.includes(item.id));
 
   const handlePrimaryClick = (item, e) => {
-    if (item.id === 'billing') {
-      e.preventDefault();
-      return;
-    }
     if (item.children) {
       if (collapsed) {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -574,10 +570,7 @@ export default function Sidebar({ collapsed, onToggle }) {
                       key={child.id}
                       type="button"
                       className={`nav-child-item ${isActivePath(child.path) ? 'active' : ''}`}
-                      onClick={() => {
-                        if (item.id === 'billing' || child.path?.startsWith('/billing')) return;
-                        navigate(child.path);
-                      }}
+                      onClick={() => navigate(child.path)}
                     >
                       {child.label}
                     </button>
@@ -667,7 +660,6 @@ export default function Sidebar({ collapsed, onToggle }) {
               role="menuitem"
               className={`m365-rail-flyout-item ${isActivePath(child.path) ? 'active' : ''}`}
               onClick={() => {
-                if (flyoutGroup.item.id === 'billing' || child.path?.startsWith('/billing')) return;
                 setFlyoutGroup(null);
                 navigate(child.path);
               }}

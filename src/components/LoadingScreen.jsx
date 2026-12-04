@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import './LoadingScreen.css';
 
-export default function LoadingScreen() {
+export default function LoadingScreen({
+  fullScreen = false,
+  showLogo = false,
+  message = 'Loading page, please wait...',
+}) {
   useEffect(() => {
     // Disable scrolling
     document.body.style.overflow = 'hidden';
@@ -13,10 +17,10 @@ export default function LoadingScreen() {
   }, []);
 
   return (
-    <div className="global-loader-overlay">
+    <div className={`global-loader-overlay${fullScreen ? ' is-fullscreen' : ''}`}>
       <div className="loader-content">
-        <div className="loader-text">Loading page, please wait...</div>
-        <div className="ms-spinner-ring" role="progressbar" aria-label="Loading page, please wait" />
+        <div className="loader-text">{message}</div>
+        <div className="ms-spinner-ring" role="progressbar" aria-label={message} />
       </div>
     </div>
   );

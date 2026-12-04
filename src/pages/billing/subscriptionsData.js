@@ -32,7 +32,7 @@ export const INITIAL_SUBSCRIPTIONS = [
   {
     id: 'sub-m365-basic',
     accountId: 'hff-mosa',
-    name: 'Microsoft 365 Business Basic (Nonprofit Staff Pricing)',
+    name: 'Microsoft 365 Business Basic',
     iconType: 'm365',
     assignedLicenses: 55,
     totalLicenses: 55,
@@ -72,7 +72,7 @@ export const INITIAL_SUBSCRIPTIONS = [
   {
     id: 'sub-m365-premium',
     accountId: 'hff-mosa',
-    name: 'Microsoft 365 Business Premium (Nonprofit Staff Pricing)',
+    name: 'Microsoft 365 Business Premium',
     iconType: 'm365',
     assignedLicenses: 12,
     totalLicenses: 12,
@@ -151,7 +151,7 @@ export const INITIAL_SUBSCRIPTIONS = [
   {
     id: 'sub-m365-standard-active',
     accountId: 'hff-mosa',
-    name: 'Microsoft 365 Business Standard (Nonprofit Staff Pricing)',
+    name: 'Microsoft 365 Business Standard',
     iconType: 'm365',
     assignedLicenses: 25,
     totalLicenses: 25,

@@ -4,7 +4,7 @@ import AddUserModal from '../components/AddUserModal';
 import './Dashboard.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const TRAINING_ITEMS = [
   {
@@ -12,7 +12,7 @@ const TRAINING_ITEMS = [
     title: 'Training for admins',
     desc: 'Microsoft 365 tutorials and videos',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/2cb9936c6889e2a38eb8.svg',
+      '/images/dashboard/card-1.svg',
     fallbackType: 'admins',
     path: '/support/help',
   },
@@ -21,7 +21,7 @@ const TRAINING_ITEMS = [
     title: 'Advanced deployment guides & assistance',
     desc: 'Guides, automated tools, and optional FastTrack assistance for eligible customers',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/f0ca6f2451bb6096e493.svg',
+      '/images/dashboard/card-2.svg',
     fallbackType: 'guides',
     path: '/setup',
   },
@@ -30,7 +30,7 @@ const TRAINING_ITEMS = [
     title: 'Training for users',
     desc: 'Learn to use Microsoft 365 and the Microsoft 365 apps',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/1fad90a42625d79ea259.svg',
+      '/images/dashboard/card-3.svg',
     fallbackType: 'users',
     path: '/support/help',
   },
@@ -1260,44 +1260,6 @@ export default function Dashboard() {
         }
       />
 
-      {/* Docked bottom-right Help & support + Give Feedback pill */}
-      <div className="m365-dock-buttons">
-        <button
-          type="button"
-          className="m365-dock-btn m365-dock-btn--help"
-          aria-label="Help & support"
-          title="Help & support"
-          onClick={() => navigate('/support/contact')}
-        >
-          <span className="m365-dock-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
-              <path d="M20 15a2 2 0 0 1-2 2h-1a1.5 1.5 0 0 1-1.5-1.5v-2A1.5 1.5 0 0 1 17 12h3z" />
-              <path d="M4 15a2 2 0 0 0 2 2h1a1.5 1.5 0 0 0 1.5-1.5v-2A1.5 1.5 0 0 0 7 12H4z" />
-              <path d="M18 17v1a3 3 0 0 1-3 3h-2" />
-            </svg>
-          </span>
-          <span className="m365-dock-label">Help &amp; support</span>
-        </button>
-
-        <button
-          type="button"
-          className="m365-dock-btn m365-dock-btn--feedback"
-          aria-label="Give Feedback"
-          title="Give Feedback"
-          onClick={() => setStatusNotice('Thank you for helping improve Microsoft 365 admin center.')}
-        >
-          <span className="m365-dock-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-9z" />
-              <circle cx="9.5" cy="9.2" r="0.9" fill="currentColor" stroke="none" />
-              <circle cx="14.5" cy="9.2" r="0.9" fill="currentColor" stroke="none" />
-              <path d="M9.5 12.2c.8.9 1.7 1.3 2.5 1.3s1.7-.4 2.5-1.3" />
-            </svg>
-          </span>
-          <span className="m365-dock-label">Give Feedback</span>
-        </button>
-      </div>
     </div>
   );
 }

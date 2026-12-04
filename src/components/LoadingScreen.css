@@ -11,11 +11,22 @@
   z-index: 100;
 }
 
+.global-loader-overlay.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  min-height: 100vh;
+  z-index: 1000;
+}
+
 .loader-content {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
+}
+
+.loader-ms-logo {
+  margin-bottom: 4px;
 }
 
 .loader-text {

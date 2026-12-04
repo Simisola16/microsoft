@@ -3,32 +3,32 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const NO_DATA_ILLUSTRATION =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/199f9806c75557577471.png';
+  '/images/copilot/overview-copilot-hero.png';
 
 const ASSISTED_HOURS_PREVIEW =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/361afce48f1f90415057.png';
+  '/images/copilot/overview-security-hero.png';
 
 const CONNECTOR_RECOMMENDATIONS = [
   {
     id: 'enterprise-web',
     name: 'Enterprise websites',
     tag: 'Recommended',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/enterprisewebsite_default.png',
+    icon: '/images/connectors/enterprisewebsite_default.png',
   },
   {
     id: 'ado',
     name: 'Azure DevOps work items',
     tag: 'Popular',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/ado_catalogue2.png',
+    icon: '/images/connectors/ado_catalogue2.png',
   },
   {
     id: 'servicenow',
     name: 'ServiceNow catalogue',
     tag: 'Popular',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/servicenow_catalogue2.png',
+    icon: '/images/connectors/servicenow_catalogue2.png',
   },
 ];
 
@@ -1756,37 +1756,6 @@ export default function CopilotOverview() {
         </div>
       )}
 
-      {/* Docked bottom-right blue Help & support + Give Feedback buttons */}
-      <div className="m365-cp-dock-buttons">
-        <button
-          type="button"
-          className="m365-cp-dock-btn"
-          aria-label="Help & support"
-          title="Help & support"
-          onClick={() => navigate('/support/contact')}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
-            <path d="M20 15a2 2 0 0 1-2 2h-1a1.5 1.5 0 0 1-1.5-1.5v-2A1.5 1.5 0 0 1 17 12h3z" />
-            <path d="M4 15a2 2 0 0 0 2 2h1a1.5 1.5 0 0 0 1.5-1.5v-2A1.5 1.5 0 0 0 7 12H4z" />
-            <path d="M18 17v1a3 3 0 0 1-3 3h-2" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="m365-cp-dock-btn"
-          aria-label="Give Feedback"
-          title="Give Feedback"
-          onClick={() => setToast('Thank you for helping improve Microsoft 365 admin center.')}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-9z" />
-            <circle cx="9.5" cy="9.2" r="0.9" fill="currentColor" stroke="none" />
-            <circle cx="14.5" cy="9.2" r="0.9" fill="currentColor" stroke="none" />
-            <path d="M9.5 12.2c.8.9 1.7 1.3 2.5 1.3s1.7-.4 2.5-1.3" />
-          </svg>
-        </button>
-      </div>
     </div>
   );
 }

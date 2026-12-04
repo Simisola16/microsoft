@@ -1,11 +1,50 @@
 import { useState, useEffect } from 'react';
 import API_URL from '../../config';
+import SwitchToCopilotModal from '../../components/SwitchToCopilotModal';
 import './BillingBills.css';
 
 export default function BillingBills() {
   const [activeTab, setActiveTab] = useState('Invoices');
   const [myInvoices, setMyInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [copilotModalOpen, setCopilotModalOpen] = useState(false);
+  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [copilotMessage, setCopilotMessage] = useState('');
+
+  const handleSwitchToCopilot = async (invoiceId) => {
+    if (copilotLoading) return;
+    setCopilotModalOpen(true);
+    setCopilotLoading(true);
+    setCopilotMessage('');
+
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    const token = auth?.token;
+
+    try {
+      if (token) {
+        await fetch(`${API_URL}/api/billing/request-copilot`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            source: 'Bills & payments',
+            reference: invoiceId ? `Invoice ${invoiceId}` : 'Bills & payments',
+          }),
+        });
+      }
+    } catch (err) {
+      console.error('Switch to Copilot request error:', err);
+    } finally {
+      setTimeout(() => {
+        setCopilotLoading(false);
+        setCopilotMessage(
+          'Your request has been sent. It will take several hours to reflect.'
+        );
+      }, 1400);
+    }
+  };
 
   useEffect(() => {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth'));
@@ -61,23 +100,41 @@ export default function BillingBills() {
       <div className="bills-account">
         <div className="bills-acc-title">Billing account view</div>
         <div className="bills-acc-details">
-          Invoices connected to <a href="#" className="bills-acc-link">Halal Food Foundation <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: '-2px' }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a> (Copilot Nonprofit Account)
+          Invoices connected to <a href="#" className="bills-acc-link">Halal Food Foundation <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: '-2px' }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
         </div>
         {/* <a href="#" className="bills-acc-link">Change billing account</a> */}
       </div>
 
-      <div className="bills-action-bar">
-        {/* <button className="bills-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
-          Past 3 months
-        </button> */}
-        {/* <button className="bills-icon-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
-          </svg>
-        </button> */}
+      <div
+        className="bills-action-bar"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 680,
+            padding: '10px 14px',
+            background: '#eff6fc',
+            borderLeft: '3px solid #0f6cbd',
+            borderRadius: 4,
+            fontSize: 13,
+            lineHeight: 1.5,
+            color: '#201f1e',
+          }}
+        >
+          <div>
+            You can now switch back to your Non-Profit Account and enjoy unlimited services, greater flexibility and all the benefits of our non-profit package.
+          </div>
+          <div style={{ marginTop: 4, fontWeight: 600, color: '#0f6cbd' }}>
+            Switch back today and enjoy the benefits!
+          </div>
+        </div>
+
         <button className="bills-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
@@ -113,10 +170,50 @@ export default function BillingBills() {
                 </td>
                 <td>{inv.date}</td>
                 <td>{inv.amount}</td>
-                <td style={{ color: inv.status === 'Deactivate' ? '#a4262c' : 'inherit', fontWeight: inv.status === 'Deactivate' ? '600' : '400' }}>
+                <td
+                  style={{
+                    color:
+                      inv.status === 'Deactivate'
+                        ? '#a4262c'
+                        : inv.status === 'Refund pending'
+                          ? '#d83b01'
+                          : 'inherit',
+                    fontWeight:
+                      inv.status === 'Deactivate' || inv.status === 'Refund pending' ? '600' : '400',
+                  }}
+                >
                   {inv.status}
                 </td>
-                <td>{inv.pay}</td>
+                <td
+                  style={{
+                    color: inv.pay === 'Refund pending' ? '#d83b01' : 'inherit',
+                    fontWeight: inv.pay === 'Refund pending' ? '600' : '400',
+                  }}
+                >
+                  <div>{inv.pay}</div>
+                  {inv.pay === 'Refund pending' && (
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchToCopilot(inv.id)}
+                      style={{
+                        marginTop: 6,
+                        padding: '4px 10px',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: '#ffffff',
+                        background: '#0f6cbd',
+                        border: 'none',
+                        borderRadius: 4,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      Switch to Copilot
+                    </button>
+                  )}
+                </td>
                 <td>
                   <a
                     href={`${API_URL}/invoice/${inv.pdf}`}
@@ -134,20 +231,12 @@ export default function BillingBills() {
         </table>
       </div>
 
-      {/* Floating Feedback Buttons */}
-      <div className="feedback-buttons" style={{ position: 'fixed', bottom: '24px', right: '0', display: 'flex', flexDirection: 'column', zIndex: 100 }}>
-        <button className="feedback-btn headset" title="Support" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#008272', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-          </svg>
-        </button>
-        <button className="feedback-btn message" title="Feedback" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px 0 0 4px', marginBottom: 2, background: '#242424', boxShadow: '-2px 2px 4px rgba(0,0,0,0.1)' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-        </button>
-      </div>
+      <SwitchToCopilotModal
+        isOpen={copilotModalOpen}
+        loading={copilotLoading}
+        message={copilotMessage}
+        onClose={() => setCopilotModalOpen(false)}
+      />
     </div>
   );
 }

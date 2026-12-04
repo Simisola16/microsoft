@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import LoadingScreen from '../components/LoadingScreen';
+import SupportFeedbackDock from '../components/SupportFeedbackDock';
 import NoPermission from '../pages/NoPermission';
 
 export default function Layout({ loading }) {
@@ -39,6 +40,7 @@ export default function Layout({ loading }) {
           <Outlet />
         </main>
       </div>
+      <SupportFeedbackDock user={user} />
     </div>
   );
 }
