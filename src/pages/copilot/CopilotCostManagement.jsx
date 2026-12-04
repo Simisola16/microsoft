@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const PERM_ILLUSTRATION =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/d27a4a5111a8d3885b54.svg';
+  '/images/copilot/cost-management-hero.svg';
 
 const COST_FEATURE_CARDS = [
   {

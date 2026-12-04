@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const OPTIMIZE_GROUPS_META = [
   {

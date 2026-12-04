@@ -3,32 +3,32 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const NO_DATA_ILLUSTRATION =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/199f9806c75557577471.png';
+  '/images/copilot/overview-copilot-hero.png';
 
 const ASSISTED_HOURS_PREVIEW =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/361afce48f1f90415057.png';
+  '/images/copilot/overview-security-hero.png';
 
 const CONNECTOR_RECOMMENDATIONS = [
   {
     id: 'enterprise-web',
     name: 'Enterprise websites',
     tag: 'Recommended',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/enterprisewebsite_default.png',
+    icon: '/images/connectors/enterprisewebsite_default.png',
   },
   {
     id: 'ado',
     name: 'Azure DevOps work items',
     tag: 'Popular',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/ado_catalogue2.png',
+    icon: '/images/connectors/ado_catalogue2.png',
   },
   {
     id: 'servicenow',
     name: 'ServiceNow catalogue',
     tag: 'Popular',
-    icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/servicenow_catalogue2.png',
+    icon: '/images/connectors/servicenow_catalogue2.png',
   },
 ];
 

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const STORAGE_KEY = 'ms_m365_copilot_connections_v1';
 
@@ -67,10 +67,10 @@ const GALLERY_CATEGORIES = [
 ];
 
 const GALLERY_CATALOG = [
-  { id: 'g-ado', name: 'Azure DevOps Work Items', publisher: 'Microsoft', desc: 'Seamless issue tracking and sprint work item grounding.', category: 'Collaboration & communication', recommended: true, icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/ado_catalogue2.png' },
+  { id: 'g-ado', name: 'Azure DevOps Work Items', publisher: 'Microsoft', desc: 'Seamless issue tracking and sprint work item grounding.', category: 'Collaboration & communication', recommended: true, icon: '/images/connectors/ado_catalogue2.png' },
   { id: 'g-benchling', name: 'Benchling', publisher: 'Microsoft', desc: 'Life sciences R&D platform and scientific data insights.', category: 'Health and Life Sciences', recommended: true },
   { id: 'g-confluence', name: 'Confluence Cloud', publisher: 'Microsoft', desc: 'Connect to Confluence Cloud spaces, pages, and team wikis.', category: 'Content management systems', recommended: true },
-  { id: 'g-enterprise-web', name: 'Enterprise websites Cloud', publisher: 'Microsoft', desc: 'Internal websites and corporate intranet search indexing.', category: 'Content management systems', recommended: true, icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/enterprisewebsite_default.png' },
+  { id: 'g-enterprise-web', name: 'Enterprise websites Cloud', publisher: 'Microsoft', desc: 'Internal websites and corporate intranet search indexing.', category: 'Content management systems', recommended: true, icon: '/images/connectors/enterprisewebsite_default.png' },
   { id: 'g-fileshare', name: 'FileShare', publisher: 'Microsoft', desc: 'Index on-premises network file shares for Copilot Search.', category: 'Files and documents', recommended: true },
   { id: 'g-github', name: 'GitHub Cloud Knowledge', publisher: 'Microsoft', desc: 'Index GitHub repositories, READMEs, and documentation.', category: 'Developer tool', recommended: true },
   { id: 'g-gong', name: 'Gong', publisher: 'Microsoft', desc: 'Surface customer call summaries and revenue intelligence.', category: 'Sales', recommended: true },
@@ -78,8 +78,8 @@ const GALLERY_CATALOG = [
   { id: 'g-icertis', name: 'Icertis Contract Intelligence', publisher: 'Microsoft', desc: 'Bring enterprise contract lifecycle data into Copilot.', category: 'Legal + Human resources & recruiting', recommended: true },
   { id: 'g-jira', name: 'Jira Cloud', publisher: 'Microsoft', desc: 'Search and reference Jira issues, epics, and projects.', category: 'Collaboration & communication', recommended: true },
   { id: 'g-sf', name: 'Salesforce', publisher: 'Microsoft', desc: 'Connect Salesforce accounts, opportunities, and cases.', category: 'Customer relationship management', recommended: true, badge: 'Beta' },
-  { id: 'g-snow', name: 'ServiceNow', publisher: 'Microsoft', desc: 'Integrate ServiceNow IT service management records.', category: 'IT service management tools', recommended: true, icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/servicenow_catalogue2.png' },
-  { id: 'g-snow-cat', name: 'ServiceNow Catalog', publisher: 'Microsoft', desc: 'Index IT catalog items and employee self-service requests.', category: 'IT service management tools', recommended: true, icon: 'https://res.sdf.cdn.office.net/admincenter/admin-content/admin/images/udt/catalog_list/servicenow_catalogue2.png' },
+  { id: 'g-snow', name: 'ServiceNow', publisher: 'Microsoft', desc: 'Integrate ServiceNow IT service management records.', category: 'IT service management tools', recommended: true, icon: '/images/connectors/servicenow_catalogue2.png' },
+  { id: 'g-snow-cat', name: 'ServiceNow Catalog', publisher: 'Microsoft', desc: 'Index IT catalog items and employee self-service requests.', category: 'IT service management tools', recommended: true, icon: '/images/connectors/servicenow_catalogue2.png' },
   { id: 'g-snow-kb', name: 'ServiceNow Knowledge', publisher: 'Microsoft', desc: 'Surface ServiceNow knowledge base articles in Copilot.', category: 'Content management systems', recommended: true },
   { id: 'g-snow-tkt', name: 'ServiceNow Tickets', publisher: 'Microsoft', desc: 'Allow employees to check and summarize ServiceNow tickets.', category: 'IT service management tools', recommended: true },
   { id: 'g-showpad', name: 'Showpad', publisher: 'Microsoft', desc: 'Connect sales enablement assets and playbooks.', category: 'Sales', recommended: true },

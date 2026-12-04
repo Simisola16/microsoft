@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './Agents.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const INITIAL_TOOLS = [
   { id: 't-1', name: 'ServiceNow ITSM Plugin', category: 'Plugins', publisher: 'ServiceNow', status: 'Available', agentsUsing: 12, updated: '2 December 2026', desc: 'Query and create ServiceNow tickets, incidents, and catalog items.' },

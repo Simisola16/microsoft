@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import './Copilot.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const EMPTY_PROMPTS_IMG =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-main/inline/775c984ca79d6c506175.png';
+  '/images/copilot/prompts-hero.png';
 
 const STORAGE_KEY = 'ms_m365_copilot_prompts_v1';
 

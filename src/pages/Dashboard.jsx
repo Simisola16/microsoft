@@ -4,7 +4,7 @@ import AddUserModal from '../components/AddUserModal';
 import './Dashboard.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const TRAINING_ITEMS = [
   {
@@ -12,7 +12,7 @@ const TRAINING_ITEMS = [
     title: 'Training for admins',
     desc: 'Microsoft 365 tutorials and videos',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/2cb9936c6889e2a38eb8.svg',
+      '/images/dashboard/card-1.svg',
     fallbackType: 'admins',
     path: '/support/help',
   },
@@ -21,7 +21,7 @@ const TRAINING_ITEMS = [
     title: 'Advanced deployment guides & assistance',
     desc: 'Guides, automated tools, and optional FastTrack assistance for eligible customers',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/f0ca6f2451bb6096e493.svg',
+      '/images/dashboard/card-2.svg',
     fallbackType: 'guides',
     path: '/setup',
   },
@@ -30,7 +30,7 @@ const TRAINING_ITEMS = [
     title: 'Training for users',
     desc: 'Learn to use Microsoft 365 and the Microsoft 365 apps',
     iconUrl:
-      'https://res.public.onecdn.static.microsoft/admincenter/admin-main/dashboard/1fad90a42625d79ea259.svg',
+      '/images/dashboard/card-3.svg',
     fallbackType: 'users',
     path: '/support/help',
   },

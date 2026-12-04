@@ -6,7 +6,7 @@ import { moveUsersToDeleted } from '../../utils/userStore';
 import './ActiveUsers.css';
 
 const COPILOT_ICON_URL =
-  'https://res.public.onecdn.static.microsoft/admincenter/admin-content/images/copilot/ic_fluent_copilot_24_color.svg';
+  '/icons/m365/copilot.svg';
 
 const ALL_LICENSES = [
   'Microsoft 365 Business Premium',
