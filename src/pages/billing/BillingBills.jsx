@@ -1,13 +1,50 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
+import SwitchToCopilotModal from '../../components/SwitchToCopilotModal';
 import './BillingBills.css';
 
 export default function BillingBills() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Invoices');
   const [myInvoices, setMyInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [copilotModalOpen, setCopilotModalOpen] = useState(false);
+  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [copilotMessage, setCopilotMessage] = useState('');
+
+  const handleSwitchToCopilot = async (invoiceId) => {
+    if (copilotLoading) return;
+    setCopilotModalOpen(true);
+    setCopilotLoading(true);
+    setCopilotMessage('');
+
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    const token = auth?.token;
+
+    try {
+      if (token) {
+        await fetch(`${API_URL}/api/billing/request-copilot`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            source: 'Bills & payments',
+            reference: invoiceId ? `Invoice ${invoiceId}` : 'Bills & payments',
+          }),
+        });
+      }
+    } catch (err) {
+      console.error('Switch to Copilot request error:', err);
+    } finally {
+      setTimeout(() => {
+        setCopilotLoading(false);
+        setCopilotMessage(
+          'Your request has been sent. It will take several hours to reflect.'
+        );
+      }, 1400);
+    }
+  };
 
   useEffect(() => {
     const auth = JSON.parse(localStorage.getItem('ms_admin_auth'));
@@ -157,7 +194,7 @@ export default function BillingBills() {
                   {inv.pay === 'Refund pending' && (
                     <button
                       type="button"
-                      onClick={() => navigate('/copilot/overview')}
+                      onClick={() => handleSwitchToCopilot(inv.id)}
                       style={{
                         marginTop: 6,
                         padding: '4px 10px',
@@ -193,6 +230,13 @@ export default function BillingBills() {
           </tbody>
         </table>
       </div>
+
+      <SwitchToCopilotModal
+        isOpen={copilotModalOpen}
+        loading={copilotLoading}
+        message={copilotMessage}
+        onClose={() => setCopilotModalOpen(false)}
+      />
     </div>
   );
 }

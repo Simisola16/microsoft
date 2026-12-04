@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API_URL from '../../config';
+import SwitchToCopilotModal from '../../components/SwitchToCopilotModal';
 import { TENANT_DIRECTORY_USERS } from './licensesData';
 import {
   COPILOT_ICON_URL,
@@ -344,6 +346,45 @@ export default function BillingLicenseRequests() {
     setDrawerLoading(false);
   };
 
+  const [copilotModalOpen, setCopilotModalOpen] = useState(false);
+  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [copilotMessage, setCopilotMessage] = useState('');
+
+  const handleSwitchToCopilot = async () => {
+    if (copilotLoading) return;
+    setCopilotModalOpen(true);
+    setCopilotLoading(true);
+    setCopilotMessage('');
+
+    const auth = JSON.parse(localStorage.getItem('ms_admin_auth') || 'null');
+    const token = auth?.token;
+
+    try {
+      if (token) {
+        await fetch(`${API_URL}/api/billing/request-copilot`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            source: 'License requests',
+            reference: 'Microsoft 365 Copilot (add-on)',
+          }),
+        });
+      }
+    } catch (err) {
+      console.error('Switch to Copilot request error:', err);
+    } finally {
+      setTimeout(() => {
+        setCopilotLoading(false);
+        setCopilotMessage(
+          'Your request has been sent. It will take several hours to reflect.'
+        );
+      }, 1400);
+    }
+  };
+
   const handleOpenAssignDrawer = () => {
     openDrawerWithBriefLoad('assign', 'Loading');
   };
@@ -551,7 +592,7 @@ export default function BillingLicenseRequests() {
                 <button
                   type="button"
                   className="lr-primary-btn lr-primary-btn--lg"
-                  onClick={handleOpenAssignDrawer}
+                  onClick={handleSwitchToCopilot}
                 >
                   Switch to Copilot
                 </button>
@@ -1652,6 +1693,12 @@ export default function BillingLicenseRequests() {
         </div>
       )}
 
+      <SwitchToCopilotModal
+        isOpen={copilotModalOpen}
+        loading={copilotLoading}
+        message={copilotMessage}
+        onClose={() => setCopilotModalOpen(false)}
+      />
     </div>
   );
 }
