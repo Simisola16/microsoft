@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from '../config';
+import LoadingScreen from '../components/LoadingScreen';
 import './Login.css';
 
 export default function Login() {
+  const [pageLoading, setPageLoading] = useState(true);
   const [step, setStep] = useState('email'); // 'email' | 'password'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -11,6 +13,14 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPageLoading(false);
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   const getInitials = (name = '', fallbackEmail = '') => {
     const source = (name || fallbackEmail.split('@')[0] || 'U').trim();
@@ -68,6 +78,10 @@ export default function Login() {
     }
   };
 
+  if (pageLoading) {
+    return <LoadingScreen fullScreen showLogo />;
+  }
+
   return (
     <div className="login-page">
       <div className="login-container">
@@ -76,7 +90,7 @@ export default function Login() {
           <div className="ms-logo-wrap">
             <img
               src="/microsoft-logo.svg"
-              alt="Microsoft"
+              alt="mi mdis nlsjd"
               width="108"
               height="24"
               className="ms-login-logo"
