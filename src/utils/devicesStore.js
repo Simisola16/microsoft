@@ -1,84 +1,14 @@
 // Shared localStorage-backed store for Microsoft 365 Devices & Windows Autopilot
 
-const ACTIVE_DEVICES_KEY = 'ms_admin_active_devices_v1';
-const AUTOPILOT_DEVICES_KEY = 'ms_admin_autopilot_devices_v1';
-const AUTOPILOT_PROFILES_KEY = 'ms_admin_autopilot_profiles_v1';
+const ACTIVE_DEVICES_KEY = 'ms_admin_active_devices_v2';
+const AUTOPILOT_DEVICES_KEY = 'ms_admin_autopilot_devices_v2';
+const AUTOPILOT_PROFILES_KEY = 'ms_admin_autopilot_profiles_v2';
 
 export const INITIAL_ACTIVE_DEVICES = [];
 
-export const INITIAL_AUTOPILOT_DEVICES = [
-  {
-    id: 'ap-1',
-    serialNumber: 'PF4H8K2M',
-    manufacturer: 'Lenovo',
-    model: 'ThinkPad X1 Carbon Gen 11',
-    groupTag: 'Corporate-Standard',
-    profileStatus: 'Assigned',
-    deploymentProfile: 'HFF Corporate Standard Autopilot',
-    assignedUser: 'muhayad@halalfood2021.onmicrosoft.com',
-    purchaseOrder: 'PO-2026-0142',
-  },
-  {
-    id: 'ap-2',
-    serialNumber: '5CD3219QRT',
-    manufacturer: 'HP',
-    model: 'EliteBook 840 G10',
-    groupTag: 'Audit-Field',
-    profileStatus: 'Assigned',
-    deploymentProfile: 'HFF Corporate Standard Autopilot',
-    assignedUser: 'akbar@halalfood2021.onmicrosoft.com',
-    purchaseOrder: 'PO-2026-0142',
-  },
-  {
-    id: 'ap-3',
-    serialNumber: 'J92KL73',
-    manufacturer: 'Dell Inc.',
-    model: 'Latitude 7440',
-    groupTag: 'Certification-Team',
-    profileStatus: 'Assigned',
-    deploymentProfile: 'HFF Corporate Standard Autopilot',
-    assignedUser: 'shirina@halalfood2021.onmicrosoft.com',
-    purchaseOrder: 'PO-2026-0188',
-  },
-  {
-    id: 'ap-4',
-    serialNumber: 'PF5R9M1X',
-    manufacturer: 'Lenovo',
-    model: 'ThinkPad T14 Gen 5',
-    groupTag: 'Kiosk-Reception',
-    profileStatus: 'Not assigned',
-    deploymentProfile: 'Unassigned',
-    assignedUser: 'Unassigned',
-    purchaseOrder: 'PO-2026-0211',
-  },
-];
+export const INITIAL_AUTOPILOT_DEVICES = [];
 
-export const INITIAL_AUTOPILOT_PROFILES = [
-  {
-    id: 'prof-1',
-    name: 'HFF Corporate Standard Autopilot',
-    description: 'User-driven Microsoft Entra joined deployment profile for Halal Food Foundation laptops.',
-    deploymentMode: 'User-Driven',
-    joinType: 'Microsoft Entra joined',
-    userAccountType: 'Standard',
-    hidePrivacySettings: 'Yes',
-    hideEula: 'Yes',
-    assignedDevices: 3,
-    lastModified: '18 November 2026',
-  },
-  {
-    id: 'prof-2',
-    name: 'HFF Shared Kiosk Profile',
-    description: 'Self-deploying profile for reception and shared inspection terminal devices.',
-    deploymentMode: 'Self-Deploying (Preview)',
-    joinType: 'Microsoft Entra joined',
-    userAccountType: 'Standard',
-    hidePrivacySettings: 'Yes',
-    hideEula: 'Yes',
-    assignedDevices: 0,
-    lastModified: '4 November 2026',
-  },
-];
+export const INITIAL_AUTOPILOT_PROFILES = [];
 
 function safeRead(key, fallback) {
   try {
