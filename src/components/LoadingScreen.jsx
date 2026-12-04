@@ -19,15 +19,6 @@ export default function LoadingScreen({
   return (
     <div className={`global-loader-overlay${fullScreen ? ' is-fullscreen' : ''}`}>
       <div className="loader-content">
-        {showLogo && (
-          <img
-            src="/microsoft-logo.svg"
-            alt="Microsoft"
-            width="108"
-            height="24"
-            className="loader-ms-logo"
-          />
-        )}
         <div className="loader-text">{message}</div>
         <div className="ms-spinner-ring" role="progressbar" aria-label={message} />
       </div>
