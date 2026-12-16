@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import API_URL from '../../config';
 import AddUserModal from '../../components/AddUserModal';
 import { moveUsersToDeleted } from '../../utils/userStore';
+import { validateUserPassword } from '../../utils/passwordValidation';
 import './ActiveUsers.css';
 
 const COPILOT_ICON_URL =
@@ -223,21 +224,38 @@ function mergeUsers(apiUsers, isFallback = false) {
   return list;
 }
 
-function generatePassword(length = 12) {
+function generatePassword(length = 12, targets = []) {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const lower = 'abcdefghijkmnopqrstuvwxyz';
   const digits = '23456789';
   const symbols = '!@#$%&*';
   const all = upper + lower + digits + symbols;
-  let pw =
-    upper[Math.floor(Math.random() * upper.length)] +
-    lower[Math.floor(Math.random() * lower.length)] +
-    digits[Math.floor(Math.random() * digits.length)] +
-    symbols[Math.floor(Math.random() * symbols.length)];
-  for (let i = pw.length; i < length; i++) {
-    pw += all[Math.floor(Math.random() * all.length)];
+  const makeCandidate = () => {
+    let pw =
+      upper[Math.floor(Math.random() * upper.length)] +
+      lower[Math.floor(Math.random() * lower.length)] +
+      digits[Math.floor(Math.random() * digits.length)] +
+      symbols[Math.floor(Math.random() * symbols.length)];
+    for (let i = pw.length; i < length; i++) {
+      pw += all[Math.floor(Math.random() * all.length)];
+    }
+    return pw;
+  };
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const candidate = makeCandidate();
+    const ok = targets.every(
+      (t) =>
+        validateUserPassword({
+          password: candidate,
+          username: t?.username || '',
+          firstName: t?.firstName || '',
+          lastName: t?.lastName || '',
+          displayName: t?.name || '',
+        }).valid
+    );
+    if (ok) return candidate;
   }
-  return pw;
+  return makeCandidate();
 }
 
 /* Monochrome Fluent UI v9 Icons */
@@ -404,6 +422,8 @@ export default function ActiveUsers() {
   // Reset password form state
   const [autoGenPw, setAutoGenPw] = useState(true);
   const [customPw, setCustomPw] = useState('');
+  const [showResetPw, setShowResetPw] = useState(false);
+  const [resetPwTouched, setResetPwTouched] = useState(false);
   const [requireChangePw, setRequireChangePw] = useState(true);
 
   const getAuthToken = useCallback(() => {
@@ -778,7 +798,23 @@ export default function ActiveUsers() {
 
     if (targets.length === 0) return;
 
-    const newPassword = autoGenPw ? generatePassword() : customPw.trim();
+    if (!autoGenPw) {
+      for (const target of targets) {
+        const check = validateUserPassword({
+          password: customPw,
+          username: target.username || '',
+          firstName: target.firstName || '',
+          lastName: target.lastName || '',
+          displayName: target.name || '',
+        });
+        if (!check.valid) {
+          setResetPwTouched(true);
+          return;
+        }
+      }
+    }
+
+    const newPassword = autoGenPw ? generatePassword(12, targets) : customPw;
     if (!newPassword) {
       setToast('Please enter a new password.');
       return;
@@ -812,6 +848,8 @@ export default function ActiveUsers() {
         targets.length === 1 ? targets[0].name : `${targets.length} selected user(s)`;
       setResetPwUser(null);
       setCustomPw('');
+      setShowResetPw(false);
+      setResetPwTouched(false);
       setToast(`Password reset completed for ${targetName}. New password: ${newPassword}`);
     } catch (err) {
       console.error('Reset password error:', err);
@@ -1991,8 +2029,40 @@ export default function ActiveUsers() {
       />
 
       {/* Reset Password Slide-Over Drawer */}
-      {resetPwUser && (
-        <div className="m365-au-drawer-backdrop" onClick={() => setResetPwUser(null)}>
+      {resetPwUser && (() => {
+        const resetTargets = resetPwUser?.id
+          ? [resetPwUser]
+          : selectedIds.map((id) => usersData.find((u) => u.id === id)).filter(Boolean);
+        let resetPwValidation = { valid: true, error: '', strength: '', strengthTone: 'none' };
+        if (!autoGenPw) {
+          for (const target of resetTargets) {
+            const res = validateUserPassword({
+              password: customPw,
+              username: target?.username || '',
+              firstName: target?.firstName || '',
+              lastName: target?.lastName || '',
+              displayName: target?.name || '',
+            });
+            if (!res.valid) {
+              resetPwValidation = res;
+              break;
+            }
+            resetPwValidation = res;
+          }
+        }
+        const showResetError =
+          !autoGenPw && (customPw.length > 0 || resetPwTouched) && !resetPwValidation.valid;
+
+        return (
+        <div
+          className="m365-au-drawer-backdrop"
+          onClick={() => {
+            setResetPwUser(null);
+            setCustomPw('');
+            setShowResetPw(false);
+            setResetPwTouched(false);
+          }}
+        >
           <aside
             className="m365-au-drawer m365-au-drawer--narrow"
             role="dialog"
@@ -2004,7 +2074,12 @@ export default function ActiveUsers() {
                 type="button"
                 className="m365-au-drawer-icon-btn"
                 aria-label="Close"
-                onClick={() => setResetPwUser(null)}
+                onClick={() => {
+                  setResetPwUser(null);
+                  setCustomPw('');
+                  setShowResetPw(false);
+                  setResetPwTouched(false);
+                }}
               >
                 ×
               </button>
@@ -2022,20 +2097,68 @@ export default function ActiveUsers() {
                   <input
                     type="checkbox"
                     checked={autoGenPw}
-                    onChange={(e) => setAutoGenPw(e.target.checked)}
+                    onChange={(e) => {
+                      setAutoGenPw(e.target.checked);
+                      setResetPwTouched(false);
+                    }}
                   />
                   <span>Automatically create a password</span>
                 </label>
                 {!autoGenPw && (
-                  <label className="m365-au-field">
-                    <span>New password</span>
-                    <input
-                      type="password"
-                      value={customPw}
-                      onChange={(e) => setCustomPw(e.target.value)}
-                      required
-                    />
-                  </label>
+                  <div className="m365-au-field">
+                    <p className="m365-au-pw-help">
+                      Passwords must be between 8 and 256 characters and use a combination of at
+                      least three of the following: uppercase letters, lowercase letters, numbers,
+                      and symbols.
+                    </p>
+                    <label htmlFor="reset-custom-pw">
+                      Password <span style={{ color: '#a4262c' }}>*</span>
+                    </label>
+                    <div className="m365-au-pw-wrap">
+                      <input
+                        id="reset-custom-pw"
+                        type={showResetPw ? 'text' : 'password'}
+                        className={showResetError ? 'has-error' : ''}
+                        value={customPw}
+                        aria-invalid={showResetError}
+                        onChange={(e) => {
+                          setCustomPw(e.target.value);
+                          if (!resetPwTouched) setResetPwTouched(true);
+                        }}
+                        onBlur={() => setResetPwTouched(true)}
+                      />
+                      <div className="m365-au-pw-right">
+                        {customPw.length > 0 && resetPwValidation.strength && (
+                          <span className={`m365-au-pw-strength is-${resetPwValidation.strengthTone}`}>
+                            {resetPwValidation.strength}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="m365-au-pw-eye"
+                          aria-label={showResetPw ? 'Hide password' : 'Show password'}
+                          onClick={() => setShowResetPw((v) => !v)}
+                        >
+                          {showResetPw ? (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          ) : (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                              <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {showResetError && (
+                      <div className="m365-au-pw-error" role="alert">
+                        {resetPwValidation.error}
+                      </div>
+                    )}
+                  </div>
                 )}
                 <label className="m365-au-license-row">
                   <input
@@ -2049,14 +2172,19 @@ export default function ActiveUsers() {
                   <button
                     type="submit"
                     className="m365-au-btn-primary"
-                    disabled={submittingAction}
+                    disabled={submittingAction || (!autoGenPw && !resetPwValidation.valid)}
                   >
                     {submittingAction ? 'Resetting...' : 'Reset password'}
                   </button>
                   <button
                     type="button"
                     className="m365-au-btn-secondary"
-                    onClick={() => setResetPwUser(null)}
+                    onClick={() => {
+                      setResetPwUser(null);
+                      setCustomPw('');
+                      setShowResetPw(false);
+                      setResetPwTouched(false);
+                    }}
                   >
                     Cancel
                   </button>
@@ -2065,7 +2193,8 @@ export default function ActiveUsers() {
             </div>
           </aside>
         </div>
-      )}
+        );
+      })()}
 
       {/* Manage Roles Slide-Over Drawer */}
       {rolesUser && (

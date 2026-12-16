@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import API_URL from '../config';
 import { addCreatedUser } from '../utils/userStore';
+import { validateUserPassword } from '../utils/passwordValidation';
 import './AddUserModal.css';
 
 const DOMAINS = [
@@ -128,12 +129,18 @@ const STEPS = [
   { id: 3, label: 'Finish' },
 ];
 
-function generateRandomPassword() {
+function generateRandomPassword(identity = {}) {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const lower = 'abcdefghijkmnopqrstuvwxyz';
   const digits = '23456789';
   const syms = '@#!$%&*';
   const pick = (str) => str[Math.floor(Math.random() * str.length)];
+  for (let i = 0; i < 12; i++) {
+    const candidate = `${pick(upper)}${pick(lower)}${pick(lower)}${pick(digits)}${pick(digits)}${pick(syms)}${pick(upper)}${pick(lower)}${pick(digits)}${pick(lower)}`;
+    if (validateUserPassword({ password: candidate, ...identity }).valid) {
+      return candidate;
+    }
+  }
   return `${pick(upper)}${pick(lower)}${pick(lower)}${pick(digits)}${pick(digits)}${pick(syms)}${pick(upper)}${pick(lower)}${pick(digits)}${pick(lower)}`;
 }
 
@@ -183,6 +190,7 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
   const [autoPassword, setAutoPassword] = useState(true);
   const [customPassword, setCustomPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [requirePwChange, setRequirePwChange] = useState(true);
 
   // Step 2: Product licenses
@@ -256,6 +264,7 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
     setAutoPassword(true);
     setCustomPassword('');
     setShowPassword(false);
+    setPasswordTouched(false);
     setRequirePwChange(true);
     setLocation('United Kingdom');
     setLicensesExpanded(true);
@@ -358,7 +367,16 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
     }
   };
 
-  const isPasswordValid = autoPassword || customPassword.length >= 8;
+  const passwordValidation = validateUserPassword({
+    password: customPassword,
+    username,
+    firstName,
+    lastName,
+    displayName,
+  });
+  const showCustomPwError =
+    !autoPassword && (customPassword.length > 0 || passwordTouched) && !passwordValidation.valid;
+  const isPasswordValid = autoPassword || passwordValidation.valid;
   const step0Valid = Boolean(displayName.trim() && username.trim() && isPasswordValid);
   const step1Valid = licenseMode === 'none' || selectedLicenseIds.length > 0;
 
@@ -380,8 +398,15 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
   };
 
   const handleFinishAdding = async () => {
+    if (!autoPassword && !passwordValidation.valid) {
+      setStep(0);
+      setPasswordTouched(true);
+      return;
+    }
     const finalEmail = `${username.trim()}@${domain}`;
-    const finalPassword = autoPassword ? generateRandomPassword() : customPassword;
+    const finalPassword = autoPassword
+      ? generateRandomPassword({ username, firstName, lastName, displayName })
+      : customPassword;
     const licenseStr =
       licenseMode === 'assign' && selectedLicenses.length > 0
         ? selectedLicenses.map((l) => l.name).join(' , ')
@@ -683,22 +708,50 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
                               id="wiz-custom-pw"
                               name="customPassword"
                               type={showPassword ? 'text' : 'password'}
-                              className="m365-au-wiz-input"
+                              className={`m365-au-wiz-input m365-au-wiz-pw-input ${
+                                showCustomPwError ? 'has-error' : ''
+                              }`}
                               value={customPassword}
-                              onChange={(e) => setCustomPassword(e.target.value)}
+                              aria-invalid={showCustomPwError}
+                              onChange={(e) => {
+                                setCustomPassword(e.target.value);
+                                if (!passwordTouched) setPasswordTouched(true);
+                              }}
+                              onBlur={() => setPasswordTouched(true)}
                             />
-                            <button
-                              type="button"
-                              className="m365-au-wiz-pw-eye"
-                              aria-label={showPassword ? 'Hide password' : 'Show password'}
-                              onClick={() => setShowPassword((v) => !v)}
-                            >
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                              </svg>
-                            </button>
+                            <div className="m365-au-wiz-pw-right">
+                              {customPassword.length > 0 && passwordValidation.strength && (
+                                <span
+                                  className={`m365-au-wiz-pw-strength is-${passwordValidation.strengthTone}`}
+                                >
+                                  {passwordValidation.strength}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                className="m365-au-wiz-pw-eye"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                onClick={() => setShowPassword((v) => !v)}
+                              >
+                                {showPassword ? (
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                  </svg>
+                                ) : (
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                    <line x1="1" y1="1" x2="23" y2="23" />
+                                  </svg>
+                                )}
+                              </button>
+                            </div>
                           </div>
+                          {showCustomPwError && (
+                            <div className="m365-au-wiz-error" role="alert">
+                              {passwordValidation.error}
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
