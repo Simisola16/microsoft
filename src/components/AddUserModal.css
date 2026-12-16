@@ -289,9 +289,10 @@
 }
 
 .m365-au-wiz-error {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 16px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
   color: #a4262c;
 }
 
@@ -355,19 +356,44 @@
 
 .m365-au-wiz-pw-wrap {
   position: relative;
-  width: 274px;
+  width: 100%;
   max-width: 100%;
 }
 
-.m365-au-wiz-pw-wrap .m365-au-wiz-input {
-  padding-right: 34px;
+.m365-au-wiz-pw-wrap .m365-au-wiz-pw-input {
+  padding-right: 92px;
+}
+
+.m365-au-wiz-pw-right {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m365-au-wiz-pw-strength {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+.m365-au-wiz-pw-strength.is-weak {
+  color: #a4262c;
+}
+
+.m365-au-wiz-pw-strength.is-medium {
+  color: #9d5d00;
+}
+
+.m365-au-wiz-pw-strength.is-strong {
+  color: #107c10;
 }
 
 .m365-au-wiz-pw-eye {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
   width: 26px;
   height: 26px;
   border: 0;
@@ -377,6 +403,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  padding: 0;
 }
 
 .m365-au-wiz-pw-eye:hover {

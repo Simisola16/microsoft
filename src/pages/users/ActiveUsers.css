@@ -959,6 +959,83 @@
   box-shadow: 0 0 0 1px #0f6cbd;
 }
 
+.m365-au-field input.has-error {
+  border-color: #a4262c;
+}
+
+.m365-au-pw-help {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #5c5c5c;
+}
+
+.m365-au-pw-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.m365-au-pw-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 92px;
+}
+
+.m365-au-pw-right {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m365-au-pw-strength {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+.m365-au-pw-strength.is-weak {
+  color: #a4262c;
+}
+
+.m365-au-pw-strength.is-medium {
+  color: #9d5d00;
+}
+
+.m365-au-pw-strength.is-strong {
+  color: #107c10;
+}
+
+.m365-au-pw-eye {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: #616161;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.m365-au-pw-eye:hover {
+  color: #242424;
+}
+
+.m365-au-pw-error {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #a4262c;
+}
+
 .m365-au-form-actions {
   display: flex;
   align-items: center;
